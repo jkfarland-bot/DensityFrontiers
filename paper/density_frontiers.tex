@@ -1,0 +1,1647 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{citedinput}[theorem]{Cited input}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\AND}{\mathrm{AND}}
+\newcommand{\OR}{\mathrm{OR}}
+\newcommand{\Th}{\widehat{T}}
+\newcommand{\down}{{\downarrow}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\lean}[1]{\texttt{#1}}
+% \leanref{names}{relation}: formal counterpart of the preceding statement (see Table~\ref{tab:lean}).
+\newcommand{\leanref}[2]{\par\smallskip\noindent{\footnotesize\textsc{Lean:} #1.\ #2}\par\smallskip}
+
+\title{Density frontiers for prime sums}
+\author{Joseph S. Farland}
+\thanks{ORCID: \href{https://orcid.org/0009-0007-6809-804X}{0009-0007-6809-804X}.}
+\date{December 2026}
+
+\subjclass[2020]{Primary 11P32; Secondary 05D05, 11B13, 11P55}
+\keywords{Goldbach problem, prime-free sumsets, cross-intersecting families, biased product measures, transference, Ramsey theory}
+
+\begin{document}
+
+\begin{abstract}
+We study three density questions about sums of primes.
+(1) For sets $A_1,\dots,A_r\subseteq[1,N]$ such that $A_1+\dots+A_r$ contains no prime, we determine the exact
+asymptotic region of attainable density vectors $(|A_1|/N,\dots,|A_r|/N)$ for every $r\ge 2$. For $r=2$ it is the region under
+the graph of an explicit continuous, strictly decreasing, singular involution $\Phi$ with $\Phi(1/2)=1/2$, $\Phi(1/6)=2/3$,
+$\Phi(7/30)=8/15$. The combinatorial core is a Pareto-frontier theorem for $r$-wise cross-intersecting families under a product
+measure with coordinate weights $w_1\ge w_2\ge\cdots$: for $r=2$ (all $w_i\le 1/2$) the frontier is given by lexicographic
+families, and for $r\ge3$ under the single condition $w_3\le1/2$ it is an explicit ``$r$-chain'' surface with
+$(r^K-1)/(r-1)$ corners, each attained by a lexicographic $r$-tuple. The transfer to the primes uses a fixed-modulus form of a
+Fourier estimate of Green, which we state as a cited input.
+(2) If a set $A$ of primes has relative lower density at least $1/2$ in every reduced residue class, then almost all even
+numbers are sums of two primes from $A$; this is the boundary case of a theorem of Alsetri and Shao. At the boundary no
+uniform rate exists, and the set $\{p:\{p\sqrt2\}<1/2\}$ misses $2P_n$ for every odd composite $n$ ($P_n$ the Pell numbers).
+(3) For every $2$-colouring of the primes, the even $N$ with $\gg N/\log^2N$ monochromatic representations $N=p+q$ have
+lower density at least $1/2-0.0032062$; for $k$ colours we obtain $1/k-\frac{2(k-1)}{k}e_k$ with explicit $e_k<0.0027$
+($3\le k\le5$; $e_2=0.0032062$), in particular $\theta_3\ge0.3298$, against the upper bound $1/2$. The results of (3) are
+conditional on three standard circle-method inputs. The method used for (3) cannot give more than $1/k$.
+The results were found and the proofs drafted by AI agents under the author's direction and checked by independent AI
+referee passes; there has been no human refereeing yet. Part of the combinatorial core is formally verified in Lean (domination
+and attainment in the two-family theorem, and the $r=3$ case of the $r$-chain theorem for every $K$, both for up-sets);
+nothing analytic is formalised, and Section~\ref{sec:lean} lists exactly what is and is not covered.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+%======================================================================
+
+The binary Goldbach problem asks for a single even number to be a sum of two primes. Density versions ask a softer
+question: which density conditions on sets of primes, or on sets of integers whose sums must avoid the primes, force or forbid
+prime sums? This paper collects three results of this kind. Their common feature is that a density constant is identified
+\emph{exactly} (Parts~I and~II), or is pinned to within $3.3\times10^{-3}$ of a natural barrier (Part~III).
+
+\subsection{Part I: prime-free sumsets}
+Let $A,B\subseteq[1,N]$ and suppose that $A+B$ contains no prime. Taking $A=B=2\Z\cap[1,N]$ gives
+$|A|=|B|\approx N/2$, and an elementary argument gives $|A|+|B|\le(1+o(1))N$. We determine the whole trade-off curve.
+Define $\Phi:[0,1]\to[0,1]$ as the limit of the staircases generated by the maps
+\[
+ \alpha_u(x,y)=(ux,\;u+(1-u)y),\qquad \omega_u(x,y)=(u+(1-u)x,\;uy)
+\]
+applied with $u=1/2,1/3,1/5,1/7,\dots$ in the order of the primes (Section~\ref{sec:frontiers}).
+
+\begin{theorem}[Two-set frontier; modulo Input~\ref{inp:F}]\label{thm:intro-two}
+If $A,B\subseteq[1,N]$ and $A+B$ contains no prime, then $|B|/N\le\Phi(|A|/N)+o(1)$ as $N\to\infty$, uniformly in $A$.
+Conversely, for every $t\in[0,1]$ there are such pairs with $|A|/N\to t$ and $|B|/N\to\Phi(t)$.
+The function $\Phi$ is a continuous, strictly decreasing, singular involution of $[0,1]$, with
+$\Phi(1/2)=1/2$, $\Phi(1/6)=2/3$, $\Phi(7/30)=8/15$ and $\Phi(1/30)=11/15$.
+\end{theorem}
+
+For $r\ge3$ summands (again modulo Input~\ref{inp:F}) the answer is an explicit surface $\Psi_r\subseteq[0,1]^r$ (Theorem~\ref{thm:arith-frontier}). For
+example, if $A+B+C$ is prime-free and $|A|\ge 7N/30$, $|B|\ge 8N/15$, then $|C|\le(1/30+o(1))N$, whereas the two-set
+theorem applied to the pairs $(A,C)$ and $(B,C)$ gives only $|C|\le(7/30+o(1))N$.
+
+Both statements are consequences of (i) a reduction from residue patterns modulo $W=\prod_{\ell\le z}\ell$ to
+cross-intersecting up-sets of the cube $2^{\{\ell\le z\}}$ with the product measure $\mu(\ell\in S)=1/\ell$, (ii) a transfer
+from residues to integers by Green's $W$-trick, and (iii) the following theorem on product measures with distinct weights,
+which is the main combinatorial result.
+
+\begin{theorem}[Chain theorems]\label{thm:intro-chain}
+Let $w_1\ge w_2\ge\dots\ge w_K$ be weights in $(0,1)$ and $\mu_w$ the product measure on $2^{[K]}$ with
+$\mu_w(i\in S)=w_i$.
+\begin{enumerate}[label=(\alph*)]
+\item ($r=2$; all $w_i\le1/2$.) The Pareto frontier of $\{(\mu_w\F,\mu_w\cG)\}$ over cross-intersecting pairs is the
+staircase of $2^K+1$ points given by lexicographic families and their duals (Theorem~\ref{thm:twoset}).
+\item ($r\ge3$; $w_3\le1/2$.) The Pareto frontier of $\{(\mu_w\F_1,\dots,\mu_w\F_r)\}$ over $r$-wise cross-intersecting
+$r$-tuples of non-empty families is an explicit set $T_r(w)$ of $(r^K-1)/(r-1)$ points, each attained by a lexicographic
+$r$-tuple (Theorem~\ref{thm:rchain}).
+\end{enumerate}
+\end{theorem}
+
+The condition $w_3\le1/2$ cannot simply be dropped: the frontier differs from $T_r(w)$ whenever
+$\mu_w(\mathrm{Maj}_3)>w_1$, where $\mathrm{Maj}_3$ is the majority family on three coordinates
+(Proposition~\ref{prop:maj3}); for $K=3$ and decreasing weights, computations show that this is the only obstruction. The ordering of the weights also matters.
+
+\emph{Relation to prior work.} For equal weights $w_i=p\le1/2$, part (a) is of the type of Hilton's lexicographic
+theorem for cross-intersecting families~\cite{Hilton1977} (via a slice limit; see Remark~\ref{rem:equalweights}).
+Product-type results determine single points or single functionals of these frontiers: Wu and Feng~\cite{WuFengRigidity}
+prove $\mu_{\mathbf p}(\mathcal A)\mu_{\mathbf q}(\mathcal B)\le p_1q_1$ for cross-intersecting families with
+$\mathbf p,\mathbf q\in(0,1/2]^n$ under the hypothesis $p_1q_1=\max_ip_iq_i$ (a conjecture of Suda, Tanaka and
+Tokushige~\cite{SudaTanakaTokushige}); with $\mathbf p=\mathbf q=w$ decreasing the hypothesis holds, and the result is the
+corner $(w_1,w_1)$ of the frontier in (a). Chang, Liu and Liu prove the $r$-family product bound $\prod\mu_p(\F_i)\le p^r$
+for $p\le(r-1)/r$~\cite{ChangLiuLiuProduct}, and $\prod_i\mu_{p_i}(\F_i)\le\prod_ip_i$ for $p_i\le(r-1)/r$, where each
+family carries its own bias $p_i$, constant over the coordinates~\cite{ChangLiuLiuShadow}; Gupta, Mogge, Piga and
+Sch\"ulke determine the maximum of the sum of the measures~\cite{GMPS}. Xiang and Zhang~\cite{XiangZhang} consider $d$
+pairwise cross-intersecting non-empty $k$-uniform families $\F_i\subseteq\binom{[n]}k$ and a size function
+$f(|\F_1|,\dots,|\F_d|)$ of finite ``cross-degree'' (twice differentiable, $\partial_if>0$, $\partial_i\partial_jf\ge0$, and a
+growth condition); they show that for $n$ large in terms of $k$ and the cross-degree every maximiser has the form
+$(\mathcal A_S,\dots,\mathcal A_S,\mathcal B_S)$ with $\mathcal A_S=\{A:S\subseteq A\}$, $\mathcal B_S=\{B:B\cap S\ne\emptyset\}$.
+Linear size functions $\sum c_ix_i$ with $c_i>0$ have cross-degree $0$, so they are covered, but only for counting measure on
+a slice; weighted product measures on $2^{[K]}$, and in particular distinct coordinate weights, are not treated, and for $r\ge3$
+our condition is $r$-wise rather than pairwise cross-intersection. Moreover, maximising a linear functional only finds
+vertices of the convex hull of the attainable region; for $r=2$ that hull is the triangle $x+y\le1$ by (F2) of
+Lemma~\ref{lem:facts2}, so linear size functions detect at most the points $(0,1)$, $(1,0)$ and (if $w_1=1/2$)
+$(1/2,1/2)$ of the staircase. Size functions of higher cross-degree single out further points, but only in the uniform
+(equal-weight) setting and for $k/n$ small. Hence neither Theorem~\ref{thm:twoset} nor Theorem~\ref{thm:rchain} follows
+from~\cite{XiangZhang}. We have not found the full frontier with distinct coordinate weights,
+the $r$-chain surface for $r\ge3$, the corner count $(r^K-1)/(r-1)$, or the condition $w_3\le1/2$ in the literature. On the arithmetic side, Balog--Rivat--S\'ark\"ozy type
+results and~\cite{Mallesham} count primes in sumsets of dense sets; we found no statement of an extremal density frontier.
+For background on cross-intersecting families see~\cite{FranklTokushige}; related product and measure results include~\cite{PachTardos,WuFengTokushige}.
+
+\subsection{Part II: density exactly one half}
+For a set $A$ of primes, a modulus $W$ and $(b,W)=1$, let
+\[
+ \delta(A;W,b)=\liminf_{x\to\infty}\frac{|\{p\le x:\ p\in A,\ p\equiv b\ (W)\}|}{|\{p\le x:\ p\equiv b\ (W)\}|}
+\]
+be the relative lower density of $A$ in the class $b$. Alsetri and Shao~\cite[Thm.~1.2]{AlsetriShao} proved that if
+$\inf_{W,b}\delta(A;W,b)>1/2$ then almost all even numbers lie in $A+A$, and that no constant below $1/2$ suffices. Earlier,
+Xi~\cite{Xi} showed that if $A$ is well distributed in the Siegel--Walfisz sense in progressions to moduli
+$q\le(\log x)^c$ for every $c>0$ then $A+A$ contains almost all even numbers; for density versions of Waring--Goldbach problems
+see~\cite{Gao}. We prove the boundary case.
+
+\begin{theorem}\label{thm:intro-half}
+If $\delta(A;W,b)\ge1/2$ for every $W$ and every $b$ coprime to $W$, then $\#\{N\le X\text{ even}:\ N\notin A+A\}=o(X)$.
+\end{theorem}
+
+The new combinatorial input is a robust ``popular sums'' lemma in $\Z$ for functions whose densities in residue classes sum
+to exactly $1$ (Lemma~\ref{lem:D}). At the boundary the behaviour differs from the interior: no uniform rate in the $o(X)$
+holds (Theorem~\ref{thm:norate}), and the explicit set $A_0=\{p:\{p\sqrt2\}<1/2\}$, which has relative density exactly $1/2$
+in every reduced class, misses $2P_n$ for every odd composite $n$ (Theorem~\ref{thm:pell}).
+
+\subsection{Part III: Ramsey--Goldbach}
+For a colouring of the primes write $r_{\mathrm{mono}}(N)$ for the number of representations $N=p+q$ with $p,q$ of the same
+colour. For $k\ge2$ let $\theta_k$ be the largest $\theta$ such that for every $k$-colouring and every $\delta>0$ there is
+$c>0$ for which $\{N\text{ even}: r_{\mathrm{mono}}(N)\ge cN/\log^2N\}$ has lower density at least $\theta-\delta$ among the
+even numbers.
+
+\begin{theorem}\label{thm:intro-ramsey}
+$\theta_2\ge 1/2-e^*$ with $e^*=0.0032061190\ldots$ an explicit rational number, and
+$\theta_k\ge 1/k-\tfrac{2(k-1)}{k}e_k$ with explicit $e_k<0.0027$ for $k=3,4,5$ (Table~\ref{tab:tau}); in particular
+$\theta_3\ge0.3298$. On the other hand $\theta_k\le1/2$ for every $k$ (colour by $p\bmod 4$) and $\theta_k\le1/3$ for every
+$k\ge4$. The lower bounds are conditional only on the standard analytic inputs \ref{I1}, \ref{I2}, \ref{I2p} of
+Section~\ref{sec:inputs3}.
+\end{theorem}
+
+The lower bounds come from exact identities for the class means and class $L^1$-deviations of the monochromatic proportion,
+combined with a spectral bound for a kernel on $(\Z/m\Z)^\times$ and a finite exact eigenvalue computation. Any argument whose
+per-class input consists only of these quantities is capped at $1/k$ (Remark~\ref{rem:ceiling}); for $k=2$ the cap is
+essentially reached, for $k\ge3$ it is far from the upper bound $1/2$, and we conjecture $\theta_3=1/2$
+(Conjecture~\ref{conj:R3}).
+
+\subsection{Status of the results}
+Every theorem in this paper was checked by at least one independent AI ``second prover'' pass, which re-derived the proofs
+and in several cases required fixes that are incorporated here, and by a final AI referee pass. Statements that were only
+observed numerically, or proved in a single pass without a second check, are stated as conjectures or remarks and marked as
+such. No human referee has checked the paper yet. See Section~\ref{sec:ai}. All analytic inputs that we do not prove are listed
+in Section~\ref{sec:inputs}, with what was and was not verified against the source. In this revision the conversion
+Lemma~\ref{lem:C4} of Part~III, previously only sketched, is proved in full; that written proof was checked line by line by an independent
+AI referee pass (with numerical checks of its constants), which found no gap. The Lean formalisation and its exact coverage are described in Section~\ref{sec:lean}.
+
+%======================================================================
+\section{Notation and cited inputs}\label{sec:inputs}
+%======================================================================
+
+$\ell$ always denotes a prime, $P(z)=\{\ell\le z\}$ and $W(z)=\prod_{\ell\le z}\ell$. For a finite set $V$ and
+$w\in(0,1)^V$, $\mu_w$ is the product measure on $2^V$, $\mu_w(S)=\prod_{i\in S}w_i\prod_{i\notin S}(1-w_i)$.
+A family $\F\subseteq 2^V$ is an up-set if $X\in\F$, $X\subseteq Y$ imply $Y\in\F$. Families $\F_1,\dots,\F_r$ are
+\emph{$r$-wise cross-intersecting} if $X_1\cap\dots\cap X_r\ne\emptyset$ whenever $X_i\in\F_i$; for $r=2$ we say
+cross-intersecting. Replacing each family by its up-closure preserves this property and does not decrease measures, so we
+may always assume up-sets. For $S\subseteq[0,1]^r$, $\down S=\{x\in[0,1]^r: x\le s\text{ coordinatewise for some }s\in S\}$.
+$e(\theta)=e^{2\pi i\theta}$; $\{x\}$ is the fractional part and $\|x\|$ the distance to the nearest integer.
+
+\emph{Local notation.} The three parts are largely independent, and a few letters have a local meaning in one part only:
+in Part~I, $\tau^u_j$, $\sigma_u$, $e_j$ are the chain maps and points of Section~\ref{sec:rchain}; in Part~II, $\tau,\kappa,
+\lambda,\eta$ are the parameters of Lemma~\ref{lem:D}; in Part~III, $\tau_\ell$ are contrast parameters, $\kappa_\ell$ the
+contrast functions, $\lambda(i)$ kernel eigenvalues, $e_k$ the error constants, $\omega_k=(k-1)/k$, and $\theta$ (without
+index) is an auxiliary window parameter in Lemma~\ref{lem:C4}. Auxiliary letters such as $\kappa$ and $\rho$ inside a proof are
+defined where they occur.
+
+\subsection{Inputs for Part I}
+
+\begin{citedinput}[Fixed-modulus Fourier bound]\label{inp:F}
+Fix $z$, let $W=W(z)$, let $(b_0,W)=1$ and $\lambda(n)=\frac{\varphi(W)}{W}\log(Wn+b_0)\,\mathbf 1[Wn+b_0\text{ prime}]$. Then
+\[
+ \sup_{\theta\in\R/\Z}\Big|\sum_{1\le n\le L}(\lambda(n)-1)e(n\theta)\Big|\le(\varrho(z)+o_{L\to\infty}(1))\,L,
+\]
+where $\varrho(z)\to0$ as $z\to\infty$ (one may take $\varrho(z)\ll\sup_{n>z}1/\varphi(n)\ll\log\log z/z$).
+\end{citedinput}
+
+\noindent\emph{Status.} This is not stated verbatim in~\cite{Green2005}. Green's Lemma~6.2~\cite[Sec.~6]{Green2005} gives
+$\sup_{r\ne0}|\widetilde\mu(r)|\le 2\log\log W/W$ for the normalised prime majorant on $\Z_N$ with $W\asymp\log\log N$
+growing with $N$. Input~\ref{inp:F} is the fixed-$W$, circle-group variant obtained from the same proof: near frequency $0$
+the main term is the transform of $\mathbf 1_{[1,L]}$, cancelled by the ``$-1$''; on a major arc at $a/q$ with $q>1$ the
+main term (Lemma~4.8 of~\cite{Green2005}, Siegel--Walfisz, valid for any $m\le\log N$) vanishes unless $(q,W)=1$, i.e.\
+$q>z$, which gives the bound $\sup_{n>z}1/\varphi(n)$; minor arcs contribute $o(L)$ (Lemma~4.9 there, Vinogradov--Vaughan).
+The AI checking passes opened~\cite{Green2005} and confirmed Lemma~6.2 and the hypotheses of Lemmas~4.8--4.9, but read
+Section~4 only through a summarising tool, not line by line. All lemma numbers of~\cite{Green2005} in this paper refer to the
+arXiv version (math/0302311v3); Alsetri and Shao cite Green's Lemmas~6.2 and~6.6 with the same numbers, but the numbering of
+Lemmas~4.8--4.9 has not been compared with the published version and should be confirmed by a human reader. We regard the
+residual risk as low; the arithmetic theorems of Part~I are proved \emph{modulo Input~\ref{inp:F}}. Compare also the $W$-trick
+of~\cite{GreenTao2008}.
+
+\begin{citedinput}[Cauchy--Davenport]\label{inp:CD}
+For a prime $\ell$ and non-empty $E_1,\dots,E_r\subseteq\Z/\ell$, $|E_1+\dots+E_r|\ge\min(\ell,\sum|E_i|-(r-1))$.
+See~\cite[Ch.~2]{Nathanson}.
+\end{citedinput}
+
+\subsection{Inputs for Part II}
+\begin{citedinput}[Freiman's $3k-3$ theorem]\label{inp:freiman}
+If $A\subseteq\Z$ is finite, $|A|=k\ge3$, $\min A=0$, $\max A=l$ and $\gcd(A)=1$, then $|A+A|\ge\min(3k-3,\,k+l)$.
+This is~\cite[Thm.~1.16]{Nathanson}.
+\end{citedinput}
+
+The transference in Part~II uses, as in~\cite[Sec.~3--4]{AlsetriShao}: the proof of Green's Lemma~6.2 with fixed $z$ (as
+above, plus $\widehat\nu(0)=1+o(1)$ by the prime number theorem in progressions to a fixed modulus); Green's restriction
+estimate~\cite[Lemma~6.6]{Green2005} ($\sum_r|\widetilde{a}(r)|^p\le C(p)$ for $p>2$ and $0\le a\le\nu$); and Lemmas~3.2
+(dense model via a Bohr set) and~3.4 ($L^2$ transfer) of~\cite{AlsetriShao}. The checking pass opened arXiv v2
+of~\cite{AlsetriShao} and~\cite{Green2005} for these statements; the published version of~\cite{AlsetriShao} was not
+opened. Part~II also uses: the equidistribution of $\{p\alpha\}$ ($\alpha$ irrational) over the primes in a fixed reduced class,
+which follows from Vinogradov's bound for exponential sums over primes~\cite[Thm.~13.6]{IwaniecKowalski} applied to
+$\sum_{p\le x}\chi(p)e(hp\alpha)$ together with orthogonality of Dirichlet characters and Weyl's criterion; Lagrange's best
+approximation theorem~\cite[Thms.~16--17]{Khinchin}; and the bound $O(\log N)$ for the discrepancy of $(n\alpha)_{n\le N}$ when
+$\alpha$ has bounded partial quotients~\cite[Ch.~2, Thm.~3.4]{KuipersNiederreiter}. These theorem numbers were supplied by
+the referee pass and have not been rechecked against the books.
+
+\subsection{Inputs for Part III}\label{sec:inputs3}
+Fix $z$, put $m=4\prod_{3\le\ell\le z}\ell$, and for $X$ large and even $N\le 2X$ let
+\[
+ T(N)=\sum_{\substack{p+q=N\\ z<p,q\le X}}\log p\log q,\qquad
+ R_x(N)=\sum_{\substack{p+q=N,\ p\equiv x\ (m)\\ z<p,q\le X}}\log p\log q\quad(x\in(\Z/m)^\times),
+\]
+$\mathfrak S(N)=2C_2\prod_{\ell\mid N,\,\ell>2}\frac{\ell-1}{\ell-2}$ for even $N$ ($C_2$ the twin prime constant), and
+$r(c)=\#\{(x,y)\in((\Z/m)^\times)^2: x+y\equiv c\}$.
+
+\begin{enumerate}[label=(I\arabic*)]
+\item\label{I1} \emph{Prime number theorem in progressions to a fixed modulus.} For fixed $m$ and $(a,m)=1$,
+$\sum_{p\le y,\,p\equiv a\,(m)}\log p=y/\varphi(m)+o(y)$. \cite[Ch.~20--22]{Davenport}.
+\item\label{I2} \emph{Almost-all binary Goldbach asymptotic (truncated form).} For every $A>0$ there is a set $\mathcal E_X$ of
+$O_A(X\log^{-A}X)$ even $N\in(X,2X]$ such that for all other even $N\in(X,2X]$, uniformly,
+\[
+ T(N)=\mathfrak S(N)(2X-N)+o(X).
+\]
+\end{enumerate}
+\begin{enumerate}[label=(I2$'$)]
+\item\label{I2p} \emph{The same with one prime in a fixed class, in $L^1$ form.} For fixed $m$ and every $x\in(\Z/m)^\times$,
+the sum being over even $N\le2X$,
+\[
+ \sum_{N\le 2X}\Big|R_x(N)-\mathbf 1[(N-x,m)=1]\,\frac{T(N)}{r(N\bmod m)}\Big|=o(X^2).
+\]
+(If $(N-x,m)>1$ then $R_x(N)=0$, since $q\equiv N-x\pmod m$ and $q>z$; the indicator records this.)
+\end{enumerate}
+
+\noindent\emph{Status.} \ref{I1} is textbook. \ref{I2} with a log-power exceptional set is what the classical mean-square form
+of the circle method gives~\cite[Ch.~3]{VaughanHL} (Montgomery and Vaughan~\cite{MontgomeryVaughan} obtain a power saving,
+which is more than we need); the truncated count $p,q\le X$ changes only the archimedean factor of the main term, and the
+argument applies unchanged (this exact variant was not found stated in a source). For \ref{I2p}, write the restricted
+exponential sum as $\varphi(m)^{-1}\sum_\chi\bar\chi(x)S_\chi(\alpha)$; on major arcs use the prime number theorem in
+progressions (Siegel--Walfisz), on minor arcs Vinogradov's bound, then Parseval and Cauchy--Schwarz. For $N$ with
+$(N-x,m)=1$ the singular series of the restricted problem is the same for every such $x$, because $r_\ell(c)\cdot\ell/(\ell-1)^2$
+equals the $\ell$-factor of $\mathfrak S(N)$; hence the main term is $T(N)/r(N\bmod m)$, and it is $0$ when $(N-x,m)>1$.
+\ref{I2p} is the fixed-modulus case of results on Goldbach's problem with primes in arithmetic
+progressions (see~\cite{Salmensuu} and the references there); we rely on the derivation just sketched and not on a stated
+theorem (the theorem statements of~\cite{BauerWang} were not consulted). In Part~III, \ref{I2p} is used only for pairs
+$(x,N-x)$ of units, where the indicator equals $1$. No sieve upper bound is needed (the trivial bound $T(N)\le N\log^2X$
+suffices for the exceptional sets).
+
+%======================================================================
+\part*{Part I. Prime-free sumsets}
+\addcontentsline{toc}{part}{Part I. Prime-free sumsets}
+%======================================================================
+
+%======================================================================
+\section{Two families: the weighted lexicographic theorem}\label{sec:twoset}
+%======================================================================
+
+Throughout this section $w=(w_1,\dots,w_K)$ with $w_1\ge w_2\ge\dots\ge w_K$ and all $w_i\in(0,1/2]$.
+For an up-set $\F\subseteq 2^{[K]}$ its \emph{dual} is $\F^*=\{Y:[K]\setminus Y\notin\F\}$, again an up-set. For an up-set $\F$
+the family $\F^*$ is exactly the set of $Y$ meeting every member of $\F$; hence a pair $(\F,\cG)$ of up-sets is
+cross-intersecting iff $\cG\subseteq\F^*$, and the frontier of cross-intersecting pairs is the frontier of
+$\{(\mu_w\F,\mu_w\F^*)\}$. Note $\mu_w(\F^*)=1-\mu_{1-w}(\F)$.
+
+For $u\in(0,1)$ put $\AND_u(x)=ux$ and $\OR_u(x)=u+(1-u)x$, and on $[0,1]^2$
+\[
+ \alpha_u(x,y)=(\AND_u x,\OR_u y),\qquad \omega_u(x,y)=(\OR_u x,\AND_u y).
+\]
+Define $\mathrm{Ch}()=\{(0,1),(1,0)\}$ and $\mathrm{Ch}(u,w')=\alpha_u\mathrm{Ch}(w')\cup\omega_u\mathrm{Ch}(w')$.
+If $C$ is a ``prefix chain'' $x_1\circ_1(x_2\circ_2(\cdots x_j))$ with $\circ_i\in\{\AND,\OR\}$, or a constant, then
+$(x_1\wedge C')^*=x_1\vee C'^*$ and $(\mu(x_1\wedge C'),\mu((x_1\wedge C')^*))=\alpha_{w_1}(\mu C',\mu C'^*)$; so
+$\mathrm{Ch}(w)$ is the set of measure pairs of prefix chains. Prefix chains are exactly the \emph{lexicographic up-sets}
+$\{x\in\{0,1\}^K: x\ge_{\mathrm{lex}}t\}$ (coordinate $1$ most significant): indeed $\{x\ge_{\rm lex}t\}$ equals
+$x_1\wedge\{x'\ge_{\rm lex}t'\}$ if $t_1=1$ and $x_1\vee\{x'\ge_{\rm lex}t'\}$ if $t_1=0$.
+
+\begin{lemma}[Elementary facts]\label{lem:facts2}
+For weights in $(0,1/2]$:
+\begin{enumerate}[label=(F\arabic*)]
+\item $\mathrm{Ch}(w)$ is invariant under the swap $(x,y)\mapsto(y,x)$, which conjugates $\alpha_u$ to $\omega_u$.
+\item $x+y\le1$ for $(x,y)\in\mathrm{Ch}(w)$.
+\item $\mathrm{Ch}(w)$ is an antichain of $2^K+1$ points; the $\alpha_{w_1}$-half has $x\le w_1\le y$ and the
+$\omega_{w_1}$-half has $x\ge w_1\ge y$; the halves share only $(w_1,w_1)$.
+\item Every affine map $L$ with positive diagonal commutes with mixtures: $L((1-p)P+pP')=(1-p)L(P)+pL(P')$ coordinatewise.
+\item $\alpha_u\alpha_p=\alpha_p\alpha_u$ and $\omega_u\omega_p=\omega_p\omega_u$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(F1), (F4), (F5) are immediate. (F2): by induction, $ux+u+(1-u)y=u+(1-u)(x+y)-(1-2u)x\le1$. (F3): the lexicographic up-sets
+are nested with strictly increasing measure, so the points are distinct and pairwise incomparable; the half statement is read
+off from $\alpha_u,\omega_u$.
+\end{proof}
+\leanref{\lean{TwoSet.Ch\_swap} (F1); \lean{TwoSet.Ch\_bounds} (F2, weights in $[0,1/2]$)}{(F3) only for $w=(1/2,1/3,1/5)$
+(\lean{TwoSet.Ch\_235}, \lean{TwoSet.chain235\_antichain}).}
+
+\begin{lemma}[Exchange]\label{lem:X}
+If $u\le p$ then $\alpha_u\omega_p\le\alpha_p\omega_u$ and $\omega_u\alpha_p\le\omega_p\alpha_u$ coordinatewise on $[0,1]^2$.
+\end{lemma}
+\begin{proof}
+$\alpha_p\omega_u(x,y)-\alpha_u\omega_p(x,y)=((p-u)x,(p-u)(1-y))$ and
+$\omega_p\alpha_u(x,y)-\omega_u\alpha_p(x,y)=((p-u)(1-x),(p-u)y)$.
+\end{proof}
+\leanref{no standalone statement}{The inequality is proved inline in \lean{TwoSet.twoPoint}; the $r=3$ analogue is
+\lean{TripleChain.lemmaE}.}
+
+\begin{lemma}[Drop-subadditivity]\label{lem:D2}
+For weights in $(0,1/2]$ in any order, and $P=(c,d)$, $P'=(c',d')\in\mathrm{Ch}(w)$ with $c+c'\le1$, some $Q\in\mathrm{Ch}(w)$
+dominates $(c+c',d+d'-1)$. By (F1), if $d+d'\le1$ some $Q$ dominates $(c+c'-1,d+d')$.
+\end{lemma}
+\begin{proof}
+Induction on $K$. For $K=0$ the admissible pairs give $(0,1)$ or $(1,0)$. Let $\mathrm{Ch}=\alpha_u\mathrm{Ch}'\cup\omega_u\mathrm{Ch}'$.
+If $d+d'\le1$ take $Q=(1,0)$. Otherwise:
+(AA) $P=\alpha_u(a,b)$, $P'=\alpha_u(a',b')$; the target is $(u(a+a'),u+(1-u)(b+b'-1))$. If $a+a'\le1$, induction gives
+$Q'\ge(a+a',b+b'-1)$ and $Q=\alpha_uQ'$. If $a+a'>1$ then $b+b'<1$ by (F2), the mirror statement gives
+$Q'\ge(a+a'-1,b+b')$, and $Q=\omega_uQ'\ge(u+(1-u)(a+a'-1),u(b+b'))$ dominates the target since
+$(1-u)(a+a'-1)\ge u(a+a'-1)$ and $u(b+b')-u-(1-u)(b+b'-1)=(b+b'-1)(2u-1)\ge0$.
+(OO) $d+d'-1=u(b+b')-1\le0$: take $(1,0)$.
+(AO) $P=\alpha_u(a,b)$, $P'=\omega_u(a',b')$. With $\rho=u/(1-u)\le1$, $Q=\omega_uQ'$ works iff $Q'_x\ge a'+\rho a$ and
+$Q'_y\ge b'-(1-b)/\rho$. If $b'\le(1-b)/\rho$ take $Q'=(1,0)$ ($c+c'\le1$ is exactly $a'+\rho a\le1$). Otherwise $b+b'>1$,
+so $a+a'<1$ by (F2), and induction gives $Q'\ge(a+a',b+b'-1)$, which suffices.
+(OA) is symmetric.
+\end{proof}
+\leanref{\lean{TwoSet.dropSub}, \lean{TwoSet.dropSub\_mirror}}{Weights in $[0,1/2]$, any order. (The Lean docstring calls this
+``Lemma D''; it is unrelated to Lemma~\ref{lem:D} of Part~II.)}
+
+\begin{lemma}[Two-point inequality]\label{lem:TP}
+Let $p\in(0,1/2]$, $q=1-p$, and let all weights of $w'$ be $\le p$. For $P=(c,d)$, $P'=(c',d')\in\mathrm{Ch}(w')$ with
+$c\le c'$, the point $M=(qc+pc',\,pd+qd')$ is dominated by a point of $\mathrm{Ch}(p,w')$.
+\end{lemma}
+\begin{proof}
+Induction on the length of $w'$. If $w'$ is empty the pairs give $(0,1)$, $(1,0)$ or $(p,p)$, all in $\mathrm{Ch}(p)$.
+Let $w'=(u,w'')$, $u\le p$, $\mathrm{Ch}(w')=\alpha_u\mathrm{Ch}''\cup\omega_u\mathrm{Ch}''$.
+\emph{Case 1:} $P=\alpha_uR$, $P'=\alpha_uR'$. By (F4) $M=\alpha_uM(R,R')$, and by induction $M(R,R')\le Q'$ for some
+$Q'\in\mathrm{Ch}(p,w'')$. If $Q'=\alpha_pZ$ then $\alpha_u\alpha_pZ=\alpha_p\alpha_uZ\in\mathrm{Ch}(p,w')$ by (F5); if
+$Q'=\omega_pZ$ then $\alpha_u\omega_pZ\le\alpha_p\omega_uZ\in\mathrm{Ch}(p,w')$ by Lemma~\ref{lem:X}.
+\emph{Case 2:} both in the $\omega_u$-half: the same with the second half of Lemma~\ref{lem:X}.
+\emph{Case 3:} $P=\alpha_u(a,b)$, $P'=\omega_u(a',b')$ (the reverse order occurs only at the shared point $(u,u)$). Put
+$\kappa=qu/(p(1-u))\le1$. For $Q=\alpha_p\omega_u(s,t)$ one computes that $Q\ge M$ iff $s\ge a'+\kappa a$ and
+$t\ge b'-(1-b)/\kappa$.
+(3a) If $a'+\kappa a\le1$: if $b'\le(1-b)/\kappa$ take $(s,t)=(1,0)$; else $b+b'>1$, so $a+a'<1$ by (F2), and
+Lemma~\ref{lem:D2} for $\mathrm{Ch}''$ gives $(s,t)\in\mathrm{Ch}''$ with $s\ge a+a'\ge a'+\kappa a$ and
+$t\ge b+b'-1\ge b'-(1-b)/\kappa$.
+(3b) If $b+\kappa b'\le1$: apply (3a) to the swapped configuration; the swap preserves $\mathrm{Ch}(w')$ and
+$\mathrm{Ch}(p,w')$, exchanges the halves, and maps $M(P,P')$ to $M(\mathrm{swap}P',\mathrm{swap}P)$, with the order
+condition preserved by (F3).
+(3c) One of (3a), (3b) applies: otherwise $a'+b+\kappa(a+b')>2$, while $a'\le1-b'$, $b\le1-a$ give
+$a'+b+\kappa(a+b')\le2-(1-\kappa)(a+b')\le2$.
+\end{proof}
+\leanref{\lean{TwoSet.twoPoint}}{Hypotheses $p\in(0,1/2]$ and all weights of $w'$ in $(0,p]$, as here.}
+
+\begin{lemma}[Reduction]\label{lem:red2}
+Write $\mathrm{CL}(w)$ for the statement that $(\mu_w\F,\mu_w\F^*)\in\down\mathrm{Ch}(w)$ for every up-set $\F$ on $[K]$.
+Then $\mathrm{CL}(w_2,\dots,w_K)$ and Lemma~\ref{lem:TP} for $(w_1;w_2,\dots,w_K)$ imply $\mathrm{CL}(w_1,\dots,w_K)$.
+\end{lemma}
+\begin{proof}
+Let $p=w_1$, $q=1-p$, and write $\F=(x_1\wedge\F_1)\vee\F_0$ with up-sets $\F_0\subseteq\F_1$ on $\{2,\dots,K\}$. Then
+$\mu(\F)=pa_1+qa_0$ and $\mu(\F^*)=pb_0+qb_1$, where $a_i=\mu\F_i$, $b_i=\mu\F_i^*$, $a_0\le a_1$, $b_1\le b_0$. Choose
+$P_i=(c_i,d_i)\in\mathrm{Ch}(w_2,\dots)$ dominating $(a_i,b_i)$. If $c_0>c_1$, then $P_0$ also dominates $(a_1,b_1)$ and we use
+$P_0$ twice; so we may assume $c_0\le c_1$, and $(qc_0+pc_1,pd_0+qd_1)$ dominates $(\mu\F,\mu\F^*)$. Lemma~\ref{lem:TP}
+finishes. For $K=0$, $\F\in\{\emptyset,\{\emptyset\}\}$ gives $(0,1)$ or $(1,0)$.
+\end{proof}
+\leanref{\lean{TwoSet.section\_reduction}, \lean{TwoSet.mu\_decomp}}{The deduction of $\mathrm{CL}(w)$ is the induction step inside
+\lean{TwoSet.domination}; there is no separate statement of $\mathrm{CL}$.}
+
+\begin{theorem}[Weighted lexicographic theorem]\label{thm:twoset}
+Let $w_1\ge\dots\ge w_K$ lie in $(0,1/2]$. For all cross-intersecting $\F,\cG\subseteq2^{[K]}$ there is a lexicographic up-set
+$\mathcal L$ with $\mu_w\F\le\mu_w\mathcal L$ and $\mu_w\cG\le\mu_w\mathcal L^*$. The Pareto frontier of
+$\{(\mu_w\F,\mu_w\cG)\}$ is exactly the staircase of the $2^K+1$ points $\mathrm{Ch}(w)$.
+\end{theorem}
+\begin{proof}
+Induction on $K$ with Lemmas~\ref{lem:red2} and~\ref{lem:TP}; the hypothesis of Lemma~\ref{lem:TP} holds because $w_1\ge w_i$.
+The points are attained by $(\mathcal L,\mathcal L^*)$ and are pairwise incomparable by (F3).
+\end{proof}
+\leanref{\lean{TwoSet.domination}, \lean{TwoSet.attainment}}{\lean{domination} assumes $w$ antitone with values in $(0,1/2]$ and
+$\F,\cG$ up-sets (the up-closure step is not formalised); \lean{attainment} needs no hypothesis on $w$. That the frontier
+consists of exactly $2^K+1$ pairwise incomparable points is formalised only for $K=3$, $w=(1/2,1/3,1/5)$
+(\lean{frontier\_235}, \lean{attained\_235}).}
+
+\begin{remark}[Hypotheses and prior work]\label{rem:equalweights}
+(i) The ordering is needed for Lemma~\ref{lem:TP}: in exhaustive computations over all $7581$ up-sets on $5$ coordinates,
+random decreasing weight vectors gave no violation of the conclusion of Theorem~\ref{thm:twoset}, while the same vectors
+shuffled violated it in every trial. (ii) For equal weights $w_i=p\le1/2$, Theorem~\ref{thm:twoset} can be obtained from
+Hilton's lemma~\cite{Hilton1977} (lexicographic initial segments of cross-intersecting uniform families remain
+cross-intersecting) by embedding $2^{[K]}$ into a slice $\binom{[n]}{pn}$ and letting $n\to\infty$; we have only a sketch of this
+deduction, so we regard the equal-weight case as known in type. For distinct weights no single slice embedding is available
+and we found no statement in the literature. (iii) The corner $(w_1,w_1)$ maximises $\mu\F\cdot\mu\cG$; with $\mathbf p=\mathbf q=w$
+this single point is the theorem of Wu and Feng~\cite{WuFengRigidity} (the Suda--Tanaka--Tokushige conjecture), which allows
+two different weight vectors $\mathbf p,\mathbf q\in(0,1/2]^n$ subject to $p_1q_1=\max_ip_iq_i$ (automatic for
+$\mathbf p=\mathbf q=w$ decreasing). (iv) By Proposition~\ref{prop:monotone} below with $r=3$, the conclusion of
+Theorem~\ref{thm:twoset} also holds for $w_1\ge w_2\ge w_3\ge\dots$ in $(0,1)$ with only $w_3\le1/2$ (and for any $w_1\ge w_2$
+when $K\le2$); this is a direct combination of Theorem~\ref{thm:rchain} and Proposition~\ref{prop:monotone}, both of which
+were checked, but the combination was not separately refereed, and it is not formalised in Lean.
+\end{remark}
+
+%======================================================================
+\section{Three or more families: the $r$-chain theorem}\label{sec:rchain}
+%======================================================================
+
+Fix $r\ge2$. On $[0,1]^r$ let $\tau^u_j$ apply $\OR_u$ to coordinate $j$ and $\AND_u$ to every other coordinate; let
+$\sigma_u=(u,\dots,u)$ and let $e_j$ be the vector with $0$ in coordinate $j$ and $1$ elsewhere. Define
+\[
+ T_r()=\emptyset,\qquad T_r(u,w')=\{\sigma_u\}\cup\bigcup_{j=1}^r\tau^u_jT_r(w'),\qquad \Th_r(w)=T_r(w)\cup\{e_1,\dots,e_r\}.
+\]
+Note $\sigma_u=\tau^u_j(e_j)$ for every $j$ and $\tau^u_j(e_k)\le e_k$ for $k\ne j$. For $r=2$, $\tau^u_1=\omega_u$,
+$\tau^u_2=\alpha_u$ and $\Th_2(w)=\mathrm{Ch}(w)$. For $r=3$ we call $T_3$ the \emph{triple chain}. Write $\mathrm{CL}_r(w)$
+for the statement: for every $r$-wise cross-intersecting $r$-tuple $(\F_1,\dots,\F_r)$ of families on $[K]$ (empty families
+allowed), $(\mu_w\F_1,\dots,\mu_w\F_r)\in\down\Th_r(w)$.
+
+\begin{lemma}[Corners]\label{lem:corners}
+For every $w\in(0,1)^K$, $T_r(w)$ is an antichain of exactly $(r^K-1)/(r-1)$ points with all coordinates in $(0,1)$. A point
+$\tau^u_j(s)$ ($u=w_1$) has coordinate $j$ larger than $u$ and all other coordinates smaller than $u$; in particular no point of
+$T_r(w)$ has two coordinates larger than $w_1$.
+\end{lemma}
+\begin{proof}
+Induction on $K$. For $s\in T_r(w')$, $u+(1-u)s_j\in(u,1)$ and $us_i\in(0,u)$. So $\{\sigma_u\}$ and the sets $\tau^u_jT_r(w')$
+are separated by which coordinate exceeds $u$; each $\tau^u_j$ is injective and strictly monotone, so it preserves
+incomparability; points of different pieces are incomparable. The count satisfies $N_K=1+rN_{K-1}$.
+\end{proof}
+\leanref{$r=3$: \lean{TripleChain.T\_length}, \lean{T\_card}, \lean{T\_nodup}, \lean{T\_antichain}, \lean{T\_interior},
+\lean{tau\_coord} (weights in $(0,1)$)}{General $r$: only the length of the list, $(r-1)|T_r(w)|+1=r^K$
+(\lean{TripleChain.TR\_length}); distinctness, the antichain property and the coordinate statements are not formalised for
+$r\ge4$.}
+
+\begin{lemma}[Lexicographic attainment]\label{lem:lex}
+For every $w\in(0,1)^K$, every point of $T_r(w)$ is the measure vector of an $r$-wise cross-intersecting $r$-tuple of non-empty
+up-sets: $\sigma_u$ is attained by $\F_i=\{S:1\in S\}$ for all $i$; if $(\F'_i)$ on $\{2,\dots,K\}$ attains $a$, then
+$\tau^u_j(a)$ is attained by $\F_i=\{S:1\in S,\ S\setminus\{1\}\in\F'_i\}$ for $i\ne j$ and
+$\F_j=\{S:1\in S\}\cup\{S: S\setminus\{1\}\in\F'_j\}$.
+\end{lemma}
+\begin{proof}
+The measures are $ua_i$ and $u+(1-u)a_j$. All members of $\F_i$ ($i\ne j$) contain $1$; if the chosen member of $\F_j$ contains
+$1$ we are done, and otherwise all traces on $\{2,\dots,K\}$ lie in the $\F'_i$, which are $r$-wise cross-intersecting.
+\end{proof}
+\leanref{$r=3$: \lean{TripleChain.T\_attained}}{No hypothesis on $w$. Not formalised for $r\ge4$.}
+
+For $r=3$ the corners over the primes include $(1/2,1/2,1/2)$ (all sets even),
+$(1/6,1/6,2/3)=\tau^{1/2}_3(\sigma_{1/3})$, $(1/30,7/30,8/15)$ and $(1/30,1/30,11/15)$; the counts $1,4,13,40,121,\dots$ are
+$(3^K-1)/2$. The triple-chain surface is not determined by the pairs: at $K=5$, $64$ of the $121$ corners lie strictly below
+the pairwise bound $\gamma\le\min(\phi(\alpha),\phi(\beta))$, where $\phi$ is the staircase function of
+Theorem~\ref{thm:twoset} for the same weights (computation).
+
+\begin{theorem}[$r$-chain theorem]\label{thm:rchain}
+Let $r\ge3$ and let $w_1\ge w_2\ge\dots\ge w_K$ lie in $(0,1)$ with $w_3\le1/2$ (no condition if $K\le2$). Then
+$\mathrm{CL}_r(w)$ holds. Consequently the Pareto frontier of $(\mu_w\F_1,\dots,\mu_w\F_r)$ over $r$-wise cross-intersecting
+$r$-tuples of non-empty families is exactly $T_r(w)$; it has $(r^K-1)/(r-1)$ corners, each attained by a lexicographic
+$r$-tuple. If empty families are allowed, the frontier is $\Th_r(w)$.
+\end{theorem}
+
+The case $r=3$ (the \emph{triple-chain theorem}) was proved first; the proof below treats all $r\ge3$ at once and specialises
+to the $r=3$ proof. For non-empty families all coordinates of the measure vector are at least $\prod_iw_i>0$, so a vector
+under $\Th_r$ and not under any $e_i$ lies under $T_r$; this gives the ``non-empty'' formulation.
+
+\subsection{Section reduction}
+For $u\in(0,1)$, $q=1-u$, and $t^1,\dots,t^r\in[0,1]^r$ define $p=g_u(t^1,\dots,t^r)\in[0,1]^r$ by
+\[
+ p_j=u\min_{i\ne j}t^i_j+q\min_{i}t^i_j .
+\]
+Let $\mathrm{TP}_r(u;w')$ be the statement: $g_u(t^1,\dots,t^r)\in\down\Th_r(u,w')$ for all $t^1,\dots,t^r\in\Th_r(w')$.
+
+\begin{lemma}[Section lemma]\label{lem:section}
+For every $w'$ and $u$, $\mathrm{CL}_r(w')$ and $\mathrm{TP}_r(u;w')$ imply $\mathrm{CL}_r(u,w')$. Hence $\mathrm{CL}_r(w)$
+holds if $\mathrm{TP}_r(w_i;w_{i+1},\dots,w_K)$ holds for $i=1,\dots,K$.
+\end{lemma}
+\begin{proof}
+For $K=0$ every family is $\emptyset$ or $\{\emptyset\}$, and $r$ copies of $\{\emptyset\}$ are not $r$-wise cross-intersecting,
+so some coordinate of the measure vector is $0$ and it lies under some $e_k$. For the step, split each up-set on the first
+coordinate: $\F^i_1=\{X\setminus\{1\}:1\in X\in\F^i\}$, $\F^i_0=\{X\in\F^i:1\notin X\}$, so $\F^i_0\subseteq\F^i_1$ are up-sets on
+$\{2,\dots,K\}$ and $\mu(\F^i)=u\mu'(\F^i_1)+q\mu'(\F^i_0)$. The tuple $(\F^i)$ is $r$-wise cross-intersecting iff for each $i$
+the tuple consisting of $\F^i_0$ in position $i$ and $\F^j_1$ in positions $j\ne i$ is $r$-wise cross-intersecting on
+$\{2,\dots,K\}$: a member of $\F^i_0$ avoids $1$, and conversely if not all chosen members contain $1$ some member lies in an
+$\F^i_0$ and the other traces lie in the $\F^j_1$. By $\mathrm{CL}_r(w')$ choose $t^i\in\Th_r(w')$ dominating the measure vector
+of the $i$-th tuple. Then $\mu'\F^j_1\le\min_{i\ne j}t^i_j$ and $\mu'\F^j_0\le\min(\mu'\F^j_1,t^j_j)\le\min_it^i_j$, so
+$\mu(\F^j)\le p_j$. Apply $\mathrm{TP}_r(u;w')$.
+\end{proof}
+\leanref{$r=3$: \lean{TripleChain.section\_reduction}, \lean{TripleChain.CL3\_of\_TP3}}{Weights in $[0,1]$; the Lean
+$\mathrm{CL}_3$ quantifies over triples of up-sets. Not formalised for $r\ge4$.}
+
+\subsection{Tools}
+\begin{lemma}\label{lem:tools}
+Let $0<v\le u<1$.
+\begin{enumerate}[label=(\alph*)]
+\item (Commutation) If $f$ acts coordinatewise by maps of the form $\AND_v$ or $\OR_v$, then
+$g_u(ft^1,\dots,ft^r)=f(g_u(t^1,\dots,t^r))$; moreover $\OR_v(1)=1$ and $\min(1,vx)=v\min(1,x)$ for $x\le1$.
+\item (Exchange) $\tau^v_j\tau^u_k\le\tau^u_j\tau^v_k$ coordinatewise for $j\ne k$, and $\tau^v_j\tau^u_j=\tau^u_j\tau^v_j$.
+\item (Lift) If $u\ge v$, then $\tau^v_j$ maps $\down\Th_r(u,w'')$ into $\down\Th_r(u,v,w'')$.
+\item (Pairwise sums) If all weights of $w''$ are $\le1/2$, every point of $T_r(w'')$ has all pairwise coordinate sums $\le1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $\min$ commutes with increasing maps, and $ux+qy$ commutes with affine maps since $u+q=1$.
+(b) Per coordinate: $\OR_u\AND_v(x)-\OR_v\AND_u(x)=(u-v)(1-x)\ge0$, $\AND_u\OR_v(x)-\AND_v\OR_u(x)=(u-v)x\ge0$, and maps of
+equal type commute.
+(c) It suffices to treat the generators of $\Th_r(u,w'')$, namely the $e_k$, $\sigma_u$ and the $\tau^u_k(R)$ with
+$R\in\Th_r(w'')$: $\tau^v_j(e_k)\le e_k$ for $k\ne j$; $\tau^v_j(e_j)=\sigma_v\le\sigma_u$; and
+$\tau^v_j\tau^u_k(R)\le\tau^u_j\tau^v_k(R)$ by (b), where $\tau^v_k(R)\in\down\Th_r(v,w'')$ and $\tau^u_j$ maps
+$\Th_r(v,w'')$ into $\down\Th_r(u,v,w'')$. The remaining generator $\sigma_u=\tau^u_k(e_k)$ (any $k\ne j$) is the case
+$R=e_k$ of the last argument: $\tau^v_j\sigma_u\le\tau^u_j\tau^v_k(e_k)=\tau^u_j(\sigma_v)\in\Th_r(u,v,w'')$.
+(d) Induction: for $\tau^y_j(s)$ the $(j,k)$-sum is $y+(1-y)s_j+ys_k\le 2y+(1-2y)s_j\le1$ using $s_j+s_k\le1$; two
+coordinates other than $j$ sum to at most $2y\le1$; and $\sigma_y$ gives $2y\le1$.
+\end{proof}
+\leanref{$r=3$: (a) \lean{TripleChain.lemmaC}; (b) \lean{TripleChain.lemmaE}; (c) \lean{TripleChain.dom\_lift};
+(d) \lean{TripleChain.T\_pairs}}{(a) is stated for $0\le v\le1$ without the remark on minima; (b) is the inequality for
+points of $[0,1]^3$ (the equality for $j=k$ is not stated separately); (c) assumes $0\le v\le u\le1$ and weights of $w''$ in
+$(0,1)$; (d) assumes weights in $(0,1/2]$. Not formalised for $r\ge4$.}
+
+\begin{lemma}[Drop lemma $D_r$]\label{lem:Dr}
+Let all weights of $w''$ lie in $(0,1/2]$, in any order. Split the coordinates as $\{b,c\}\cup\mathcal A$. If
+$s,t\in\Th_r(w'')$ satisfy $s_b+t_b>1\ge s_c+t_c$, then there is $R\in\Th_r(w'')$ with $R_a\ge\min(s_a,t_a)$ for $a\in\mathcal A$,
+$R_b\ge s_b+t_b-1$ and $R_c\ge s_c+t_c$. (Mirror form $D_r^*$: exchange the roles of $b$ and $c$.)
+\end{lemma}
+\begin{proof}
+Write $M$ for the required vector. Induction on the length of $w''$. If it is empty, $\Th_r=\{e_i\}$; $s_b+t_b>1$ forces
+$s,t\in\{e_a:a\in\mathcal A\}\cup\{e_c\}$ and $s_c+t_c\le1$ excludes two of the $e_a$; the pair $(e_a,e_c)$ gives $M=e_a$ and
+$(e_c,e_c)$ gives $M=e_c$. Now let $w''=(v,w''')$; each of $s,t$ is some $e_i$ or $\tau^v_X(s')$ with $s'\in\Th_r(w''')$.
+The problem is symmetric in $s,t$.
+\emph{Degenerate cases.} If $s=e_a$ ($a\in\mathcal A$) then $t_c=0$, so $t=e_c$ (points of $T_r$ are interior) and $M=e_a$. If
+$s=e_c$ then $M=t$. $s=e_b$ is impossible.
+\emph{Images.} An image has $b$-coordinate $\le v\le1/2$ unless its label is $b$, so at least one label is $b$.
+(4) $s=\tau^v_b(s')$, $t=\tau^v_b(t')$: $M_a=v\min(s'_a,t'_a)$, $M_b=\OR_v(s'_b+t'_b-1)$, $M_c=v(s'_c+t'_c)$.
+(4a) If $s'_b+t'_b>1\ge s'_c+t'_c$, induction gives $R'$ and $R=\tau^v_b(R')$.
+(4b) If both sums are $\le1$, $M\le\sigma_v$.
+(4c) If $s'_b+t'_b\le1<s'_c+t'_c$, $D_r^*$ gives $R'\ge(\min,\,s'_b+t'_b,\,s'_c+t'_c-1)$ and $R=\tau^v_c(R')$ works, the
+margins being $(1-2v)(1-s'_b-t'_b)\ge0$ and $(1-2v)(s'_c+t'_c-1)\ge0$.
+(4d) Both sums $>1$ is impossible for $s',t'\in T_r(w''')$ by Lemma~\ref{lem:tools}(d); the only degenerate points with $b+c>1$
+are the $e_a$, and $s'=e_a$ gives $M_a=0$ and $M\le e_a$.
+(5) $s=\tau^v_b(s')$, $t=\tau^v_a(t')$ with $a\in\mathcal A$: then $M\le\tau^v_c(s')\in\down\Th_r(w'')$, with margins
+$1-v-vt'_b-(1-2v)s'_b\ge0$ in coordinate $b$ and $v(1-t'_c)+(1-2v)s'_c\ge0$ in coordinate $c$; the $\mathcal A$-coordinates
+of $M$ are at most $vs'_{a'}$.
+(6) $s=\tau^v_b(s')$, $t=\tau^v_c(t')$: $M_b=(1-v)(s'_b-1)+vt'_b$, $M_c=vs'_c+\OR_v(t'_c)$.
+(6a) If $s'_b+t'_b>1\ge s'_c+t'_c$, induction gives $R'$ and $R=\tau^v_c(R')$ works with margins $(1-2v)(1-s'_b)$ and
+$(1-2v)s'_c$.
+(6b) If $s'_b+t'_b\le1$ then $M_b\le v(s'_b+t'_b-1)\le0$ and $M_c=s_c+t_c\le1$, so $M\le e_b$.
+(6c) Both sums $>1$: excluded by Lemma~\ref{lem:tools}(d) for non-degenerate $s',t'$; otherwise one of them is some $e_a$ and
+$M\le e_a$.
+The remaining label pairs are (5), (6) with $s,t$ exchanged, or have no label $b$ and are excluded.
+\end{proof}
+\leanref{$r=3$: \lean{TripleChain.D3\_holds}, \lean{TripleChain.D3\_mirror}}{Weights in $(0,1/2]$, any order; stated for the
+role assignment $(b,c)=(2,3)$, $\mathcal A=\{1\}$ (the other assignments follow from the coordinate symmetries of $T_3$, which
+are formalised as \lean{rot\_T}, \lean{swp\_T}). Not formalised for $r\ge4$.}
+
+\subsection{Proof of the $r$-chain theorem}
+By Lemma~\ref{lem:section} it suffices to prove $\mathrm{TP}_r(u;w')$ under the hypothesis
+\begin{quote}
+(H) $u\ge$ every weight of $w'$, and every weight of $w''$ is $\le1/2$, where $w'=(v,w'')$.
+\end{quote}
+For $u=w_i$ and $w'=(w_{i+1},\dots,w_K)$ this asks $w_i\ge w_{i+1}\ge\cdots$ and $w_{i+2},w_{i+3},\dots\le1/2$; over all $i$
+this is exactly the hypothesis of Theorem~\ref{thm:rchain}. Hypothesis (H) for $(u,w')$ implies it for $(u,w'')$. We induct on
+the length of $w'$ with $u$ fixed.
+
+If $w'$ is empty, $\Th_r()=\{e_i\}$: if some $t^i=e_k$ with $k\ne i$ then $p_k=0$; otherwise $t^i=e_i$ for all $i$ and
+$p=\sigma_u$.
+
+Let $w'=(v,w'')$. Since $g_u$ is coordinatewise increasing in each argument, we may assume each $t^i$ is either some $e_k$ or an
+image $\tau^v_{X_i}(s^i)$ with $s^i\in\Th_r(w'')$ (we read $\sigma_v=\tau^v_X(e_X)$ as an image with any label).
+
+\emph{Case Z.} If $t^i=e_k$ with $k\ne i$, then $t^i$ enters both minima of coordinate $k$, so $p_k=0$ and $p\le e_k$.
+
+Otherwise let $\mathrm{Dg}=\{i:t^i=e_i\}$, $\mathrm{Im}$ the remaining indices, $d=|\mathrm{Dg}|$.
+If $d=r$ then $p=\sigma_u$. If $d=r-1$ and $\mathrm{Im}=\{k\}$ then $p=\tau^u_k(t^k)\in\down\Th_r(u,w')$.
+Say $i$ is \emph{high at} $j$ if $i\in\mathrm{Dg}\setminus\{j\}$, or $i\in\mathrm{Im}$ and $X_i=j$. If some $i\ne j$ is not high
+at $j$, then $t^i_j\le v$ and both minima in $p_j$ are $\le v$, so $p_j\le v$. Let $J$ be the set of $j$ at which every $i\ne j$
+is high.
+
+\emph{Case L.} If $J=\emptyset$ then $p\le\sigma_v\le\sigma_u$.
+
+\emph{Case $|\mathrm{Im}|\ge3$.} Then $|J|\le1$: if $j\ne j'$ were in $J$, an index $i\in\mathrm{Im}\setminus\{j,j'\}$ would need
+$X_i=j$ and $X_i=j'$. Let $J=\{j\}$, so $X_i=j$ for all $i\in\mathrm{Im}\setminus\{j\}$. Define the reduced instance
+$g'=g_u(t'^1,\dots,t'^r)$ with $t'^i=e_i$ ($i\in\mathrm{Dg}$), $t'^i=s^i$ ($i\in\mathrm{Im}\setminus\{j\}$), and $t'^j=s^j$ if
+$j\in\mathrm{Im}$ and $X_j=j$, $t'^j=e_j$ otherwise. All $t'^i\in\Th_r(w'')$, so by induction $g'\in\down\Th_r(u,w'')$, and by
+Lemma~\ref{lem:tools}(c) it suffices to show $p\le\tau^v_j(g')$. Put $m'=\min_{i\in\mathrm{Im}}s^i_j$ and
+$m=\min_{i\in\mathrm{Im}\setminus\{j\}}s^i_j$; all minima over $\mathrm{Im}$ minus one or two indices below are over non-empty
+sets because $|\mathrm{Im}|\ge3$.
+\begin{enumerate}[label=(\alph*)]
+\item $j\in\mathrm{Dg}$: $p_j=u\OR_v(m')\le\OR_v(um')=\OR_v(g'_j)$ (difference $v(1-u)$); for $l\in\mathrm{Dg}\setminus\{j\}$,
+$p_l=uv\min_{\mathrm{Im}}s^i_l=\AND_v(g'_l)$; for $l\in\mathrm{Im}$,
+$p_l=uv\min_{\mathrm{Im}\setminus l}s^i_l+qv\min_{\mathrm{Im}}s^i_l=\AND_v(g'_l)$.
+\item $j\in\mathrm{Im}$, $X_j=j$: all images carry the label $j$, and by Lemma~\ref{lem:tools}(a) $p=\tau^v_j(g')$ exactly.
+\item $j\in\mathrm{Im}$, $X_j\ne j$: $p_j\le u\OR_v(m)+qv=\OR_v(um)=\OR_v(g'_j)$, because $t^j_j\le v$ and $g'_j=um$; for
+$l\in\mathrm{Dg}$, $p_l\le uv\min_{\mathrm{Im}\setminus j}s^i_l=\AND_v(g'_l)$; for $l\in\mathrm{Im}\setminus\{j\}$, dropping $t^j$
+from both minima gives $p_l\le uv\min_{\mathrm{Im}\setminus\{j,l\}}s^i_l+qv\min_{\mathrm{Im}\setminus j}s^i_l=\AND_v(g'_l)$.
+\end{enumerate}
+
+\emph{Case $|\mathrm{Im}|=2$.} By symmetry $\mathrm{Im}=\{1,2\}$, $t^1=a=\tau^v_X(s)$, $t^2=b=\tau^v_Y(t)$. Then
+\[
+ p_1=ub_1+q\min(a_1,b_1),\quad p_2=ua_2+q\min(a_2,b_2),\quad p_l=u\min(a_l,b_l)\ (l\ge3).
+\]
+Let $Q=g_u(s,t,e_3,\dots,e_r)$, an instance of $\mathrm{TP}_r(u;w'')$, so $Q\in\down\Th_r(u,w'')$ by induction.
+\begin{enumerate}[label=(\roman*)]
+\item $X=Y=l\ge3$: $p_l=u\OR_v(\min(s_l,t_l))\le\OR_v(Q_l)$ and the other coordinates equal $\AND_v(Q)$, so
+$p\le\tau^v_l(Q)$; lift.
+\item $X=Y\in\{1,2\}$: $p=\tau^v_X(Q)$ by Lemma~\ref{lem:tools}(a); lift.
+\item $Y\ne1$, $X\ne2$, and not $X=Y\ge3$: then $J=\emptyset$ and $p\le\sigma_v$.
+\item $Y=1$, $X\notin\{1,2\}$: $p_1\le\OR_v(ut_1)$, $p_2\le v(u+qt_2)$, $p_X=uvt_X$, $p_l\le uvt_l$, so
+$p\le\tau^v_1\tau^u_2(t)\le\tau^u_1\tau^v_2(t)\in\down\Th_r(u,w')$. The case $X=2$, $Y\notin\{1,2\}$ is the mirror image.
+\item $Y=1$, $X=2$: $p_1=u\OR_v(t_1)+qvs_1$, $p_2=u\OR_v(s_2)+qvt_2$, $p_l=uv\min(s_l,t_l)$. Put
+$\kappa=qv/(u(1-v))\le1$. If $p_1,p_2\le u$ then $p\le\sigma_u$. If $p_1>u$, equivalently $\kappa s_1>1-t_1$, then
+$s_1+t_1>1$, hence $s_2+t_2\le1$ (Lemma~\ref{lem:tools}(d) for non-degenerate $s,t$; $s=e_1$ or $t=e_1$ would give
+$p_1\le u$; $e_2$ has a zero second coordinate; $s$ or $t=e_l$, $l\ge3$, gives $p_l=0$). Lemma~\ref{lem:Dr} with $b=1$, $c=2$,
+$\mathcal A=\{3,\dots,r\}$ gives $R\in\Th_r(w'')$ with $R\ge(s_1+t_1-1,\,s_2+t_2,\,\min(s_l,t_l))$, and
+$\tau^u_1\tau^v_2(R)\ge p$, the margins being $(u(1-v)-qv)(1-t_1)\ge0$ and $(u(1-v)-qv)t_2\ge0$. If $p_2>u$, use the mirror
+form. Both cannot hold.
+\end{enumerate}
+These cases are exhaustive. The hypotheses entered only through $v\le u$ (exchange, $\sigma_v\le\sigma_u$, $\kappa\le1$) and
+through weights of $w''$ being at most $1/2$ (Lemma~\ref{lem:tools}(d) and Lemma~\ref{lem:Dr}). \qed
+
+\leanref{$r=3$: \lean{TripleChain.theoremT}, \lean{TripleChain.TP3\_general}}{\lean{TP3\_general} is $\mathrm{TP}_3(u;w')$ for
+$0<u<1$, weights of $w'$ in $(0,1)$ and at most $u$, and weights of $w'$ after the first at most $1/2$, i.e.\ hypothesis (H).
+\lean{theoremT} is $\mathrm{CL}_3(w)$ for every $K$ under exactly the hypotheses of Theorem~\ref{thm:rchain} with $r=3$
+(weights in $(0,1)$, decreasing, weights from $w_3$ on at most $1/2$), for triples of up-sets. Case (c) of the
+$|\mathrm{Im}|\ge3$ analysis is the separate statement \lean{TripleChain.R2\_ineq}. The passage from $\mathrm{CL}_3$ to
+``the frontier is exactly $T_3(w)$'' combines \lean{theoremT}, \lean{T\_attained} and \lean{T\_antichain} by the short
+argument after Theorem~\ref{thm:rchain}; that combination is not itself a Lean statement. The domination half for $r\ge4$
+(the general drop lemma and the general case analysis above) is \emph{not} formalised.}
+
+\begin{remark}
+For $r=3$, $|\mathrm{Im}|\ge3$ means that no argument is degenerate and $|\mathrm{Im}|=2$ means one degenerate argument;
+case (c) is a lemma found by the observer seat in the original $r=3$ proof. Before the hand proof existed, the
+corresponding three-point inequality had been verified in exact arithmetic for all $255$ sets of primes in $\{2,\dots,19\}$
+($1.77\times10^9$ triples), and the case analysis was later mechanised as a recursive certificate and run on $46$ exact weight
+lists ($227{,}053$ instances, no failure). An independent exhaustive check over all pairs of up-sets on $5$ coordinates (with
+the third family maximal) found no violation and all $121$ corners attained for nine fresh weight lists with $w_3\le1/2$; for
+$r=4,5$ and $K\le4$ an independent exhaustive check on $1511$ fresh lists agreed with Theorem~\ref{thm:rchain}. These
+computations are confirmations, not part of the proof.
+\end{remark}
+
+\subsection{Sharpness and monotonicity in $r$}
+
+\begin{proposition}[Majority obstruction]\label{prop:maj3}
+Let $r\ge3$, $K\ge3$, $\mathrm{Maj}_3=\{S:|S\cap\{1,2,3\}|\ge2\}$ and $\mathrm{AND}_3=\{S:S\supseteq\{1,2,3\}\}$. The tuple
+$(\mathrm{Maj}_3,\mathrm{Maj}_3,\mathrm{AND}_3,\dots,\mathrm{AND}_3)$ is $r$-wise cross-intersecting with measure vector
+$(m,m,w_1w_2w_3,\dots)$, $m=w_1w_2+w_1w_3+w_2w_3-2w_1w_2w_3$. If $m>w_1$ then $\mathrm{CL}_r(w)$ fails. For decreasing
+$w$ with $w_3\le1/2$ one has $m\le w_1$, so for decreasing weights a violation needs $w_3>1/2$.
+\end{proposition}
+\begin{proof}
+Two $2$-subsets of $\{1,2,3\}$ meet. The vector has all coordinates positive and two coordinates exceeding $w_1$, which no point
+of $T_r(w)$ has (Lemma~\ref{lem:corners}), and the $e_i$ have a zero coordinate. Finally
+$m-w_1=w_2w_3(1-w_1)-w_1(1-w_2)(1-w_3)\le0$ when $w_1\ge w_2$ and $w_3\le1/2$.
+\end{proof}
+
+For $K=3$ and decreasing weights, exhaustive computation (3000 random lists) shows that $\mathrm{CL}_3(w)$ fails exactly
+when $m>w_1$. The condition $w_3\le1/2$ is not necessary in general: e.g.\ $(0.9,0.55,0.52)$ and $(7/10,3/5,11/20,1/5,1/10)$
+satisfy the conclusion. Reading the weights in non-decreasing order breaks the theorem; for instance $\mathrm{CL}_3$ fails for the
+list $(1/5,1/2,1/3)$ (exhaustive computation).
+
+\begin{proposition}[Monotonicity in $r$]\label{prop:monotone}
+For every $w\in(0,1)^K$ and $r\ge3$, $\mathrm{CL}_r(w)$ implies $\mathrm{CL}_{r-1}(w)$.
+\end{proposition}
+\begin{proof}
+Let $\pi$ be the projection to the first $r-1$ coordinates. By induction on $K$, $\pi(T_r(w))\subseteq\down\Th_{r-1}(w)$:
+$\pi(\sigma_u)=\sigma_u$; for $j\le r-1$, $\pi(\tau^u_js)=\tau^u_j(\pi s)$ and $\tau^u_j$ maps $\Th_{r-1}(w')$ into
+$\down\Th_{r-1}(u,w')$; and $\pi(\tau^u_rs)=u\pi(s)\le\sigma_u$. Given an $(r-1)$-wise cross-intersecting tuple of non-empty
+families, add $\F_r=\{[K]\}$. The measure vector $(x,\prod_iw_i)$ lies under some $Q\in\Th_r(w)$ with $Q\ne e_r$; if
+$Q=e_i$ then $x\le\pi(e_i)$, and otherwise $x\le\pi(Q)\in\down\Th_{r-1}(w)$. Empty families are trivial.
+\end{proof}
+
+Thus the sets of weight vectors for which $\mathrm{CL}_r$ holds are nested in $r$. In all computations so far (decreasing
+lists, $K\le4$, $r\le5$) the same lists fail for every $r=2,\dots,5$.
+
+\begin{conjecture}\label{conj:Rr}
+For every $K$ and every decreasing $w$, $\mathrm{CL}_r(w)$ holds for some $r\ge2$ if and only if it holds for all $r\ge2$.
+\end{conjecture}
+
+\begin{conjecture}[Uniqueness]\label{conj:unique}
+For strictly decreasing weights, each corner in Theorems~\ref{thm:twoset} and~\ref{thm:rchain} is attained by a unique tuple of
+up-sets. (Observed exhaustively for $r=2$, $K=6$ and $r=3$, $K=5$; with repeated weights uniqueness fails by symmetry.)
+\end{conjecture}
+
+%======================================================================
+\section{From residues to up-sets}\label{sec:local}
+%======================================================================
+
+Let $P=\{\ell_1<\dots<\ell_K\}$ be a set of primes, $W=\prod\ell_i$, $V=\prod_{\ell\in P}\Z/\ell\cong\Z/W$, and for $s\in V$ let
+$Z(s)=\{\ell:s_\ell=0\}$. Let $\mu$ be the product measure on $2^P$ with $\mu(\ell\in S)=1/\ell$; note that
+$\#\{s\in V:Z(s)=X\}=\prod_{\ell\notin X}(\ell-1)=W\mu(X)$. Call $S_1,\dots,S_r\subseteq V$ \emph{zero-sum-covered} if for all
+$(s^1,\dots,s^r)\in S_1\times\dots\times S_r$ some $\ell\in P$ has $s^1_\ell+\dots+s^r_\ell\equiv0\pmod\ell$; for residue sets
+modulo $W$ this says $\gcd(s_1+\dots+s_r,W)>1$ for all choices.
+
+\begin{theorem}[Local reduction]\label{thm:local}
+Let $r\ge2$.
+(a) If $S_1,\dots,S_r$ are zero-sum-covered, there are $r$-wise cross-intersecting up-sets $\F_1,\dots,\F_r$ on $P$ with
+$|S_i|/W\le\mu(\F_i)$ for all $i$.
+(b) Conversely, if $\F_1,\dots,\F_r$ are $r$-wise cross-intersecting up-sets, then $S_i=\{s:Z(s)\in\F_i\}$ are zero-sum-covered
+and $|S_i|=W\mu(\F_i)$.
+\end{theorem}
+\begin{proof}
+(b) If $\ell\in Z(s^1)\cap\dots\cap Z(s^r)$, all $s^i_\ell=0$.
+(a) Fix $\ell$, write $s=(\rho,\sigma)$ with $\sigma\in\Z/\ell$, and let $S(\rho)$ be the fibre. Let $\phi(\emptyset)=\emptyset$,
+$\phi(E)=\{0\}$ if $|E|=1$ and $\phi(E)=\Z/\ell$ if $|E|\ge2$, and $C_\ell(S)=\{(\rho,\sigma):\sigma\in\phi(S(\rho))\}$, so
+$|C_\ell(S)|\ge|S|$.
+\emph{Claim 1: $C_\ell$ preserves zero-sum-covering.} Fix $\rho^1,\dots,\rho^r$. If some other coordinate already sums to zero
+there is nothing to prove. Otherwise $E_1+\dots+E_r\subseteq\{0\}$ for the fibres $E_i$; if some $E_i$ is empty there is
+nothing to check, and otherwise Input~\ref{inp:CD} gives $\sum|E_i|-(r-1)\le1$, so all $|E_i|=1$, all $\phi(E_i)=\{0\}$, and
+$0+\dots+0=0$.
+\emph{Claim 2: types are preserved.} Call $S$ hit-type at $\ell$ if every $\ell$-fibre is $\emptyset$, $\{0\}$ or $\Z/\ell$. If
+$S$ is hit-type at $\ell$ and $\ell'\ne\ell$, then for fixed other coordinates membership depends on $\sigma_\ell$ only through
+$[\sigma_\ell=0]$, monotonically; so the size of the $\ell'$-fibre is a monotone function of $[\sigma_\ell=0]$, and since
+$\phi$ depends monotonically on the size only, $C_{\ell'}(S)$ is still hit-type at $\ell$.
+Applying $C_{\ell_1},\dots,C_{\ell_K}$ once each yields zero-sum-covered sets $S'_i$, $|S'_i|\ge|S_i|$, hit-type at every
+$\ell$; such a set is $\{s:Z(s)\in\F_i\}$ for an up-set $\F_i$, so $|S'_i|=W\mu(\F_i)$.
+\emph{Claim 3: the $\F_i$ are $r$-wise cross-intersecting.} Suppose $X_i\in\F_i$ have empty intersection. If an even number
+$k_2\ge2$ of the $X_i$ miss $2$, add $2$ to one of them (the intersection stays empty and the $\F_i$ are up-sets). Now choose
+$s^i$ with $Z(s^i)=X_i$ and non-zero entries such that no coordinate sums to $0$: at $\ell=2$ all entries are $1$ and $k_2$ is
+odd; at $\ell\ge3$ take all entries $1$ if $k_\ell\not\equiv0\pmod\ell$, and otherwise one entry $2$ and the rest $1$. This
+tuple lies in $S'_1\times\dots\times S'_r$ and is not covered, a contradiction.
+\end{proof}
+
+For $r=2$ the condition is ``$s+t$ is never coprime to $W$'', i.e.\ $S_1$ and $-S_2$ agree in some coordinate; part (a) can
+then also be proved by Frankl-type shifting. The prime $2$ is special for $r\ge3$ (``exactly one even summand'' also gives an
+even sum), and Claim~3 shows that this never helps.
+
+%======================================================================
+\section{Transfer to the integers}\label{sec:transfer}
+%======================================================================
+
+For $z\ge2$ let $\mathcal R^{(r)}_z\subseteq[0,1]^r$ be the down-closure of the set of measure vectors
+$(\mu\F_1,\dots,\mu\F_r)$ of $r$-wise cross-intersecting up-sets on $P(z)$ with weights $1/\ell$. It increases with $z$; let
+$\mathcal R^{(r)}_\infty$ be the closure of $\bigcup_z\mathcal R^{(r)}_z$.
+
+\begin{theorem}[Transfer]\label{thm:transfer}
+Let $r\ge2$.
+(a) For every $z$, every up-sets as above and every $N$, the sets $A_i=\{z<n\le N: Z(n)\in\F_i\}$, where
+$Z(n)=\{\ell\le z:\ell\mid n\}$, have $A_1+\dots+A_r$ prime-free and $|A_i|=\mu(\F_i)N+O(W(z))$.
+(b) Assume Input~\ref{inp:F}. For every $\eps>0$ there is $N_0(\eps)$ such that if $N\ge N_0$, $A_1,\dots,A_r\subseteq[1,N]$
+and $A_1+\dots+A_r$ contains no prime, then $(|A_1|/N-\eps,\dots,|A_r|/N-\eps)\in\mathcal R^{(r)}_\infty$.
+\end{theorem}
+\begin{proof}
+(a) Any $a_1+\dots+a_r$ is divisible by some $\ell\le z$ dividing all $a_i$, and exceeds $\ell$.
+(b) Let $\delta=\eps/2$ and choose $z$ with $\varrho(z)<\delta/(4r)$; put $W=W(z)$, $M=\lfloor N/W\rfloor+1$, and for
+$1\le s\le W$ let $A_{i,s}=\{n\ge0:Wn+s\in A_i\}\subseteq[0,M]$ and $R_i=\{s:|A_{i,s}|\ge\delta M\}$. We claim that for $N$ large
+every choice $s_i\in R_i$ has $\gcd(s_1+\dots+s_r,W)>1$. Otherwise write $s_1+\dots+s_r=b_0+jW$ with $1\le b_0\le W$,
+$(b_0,W)=1$, $0\le j<r$; then $a_1+\dots+a_r=W(n_1+\dots+n_r+j)+b_0$ for $a_i=Wn_i+s_i$. Let $f=\lambda-1$ on $[1,L]$,
+$L=r(M+1)$, with $\lambda$ as in Input~\ref{inp:F}. By orthogonality, Parseval for the first two factors and the trivial
+bound for the others,
+\[
+ \Big|\sum_{n_i\in A_{i,s_i}}f(n_1+\dots+n_r+j)\Big|\le\|\widehat f\|_\infty|A_{1,s_1}|^{1/2}|A_{2,s_2}|^{1/2}\prod_{i\ge3}|A_{i,s_i}|
+ \le(\varrho(z)+o(1))L\,|A_{1,s_1}|^{1/2}|A_{2,s_2}|^{1/2}\prod_{i\ge3}|A_{i,s_i}|,
+\]
+while $\sum_{n_i}1\ge|A_{1,s_1}|^{1/2}|A_{2,s_2}|^{1/2}\prod_{i\ge3}|A_{i,s_i}|\cdot\delta M$. Hence
+$\sum_{n_i}\lambda(n_1+\dots+n_r+j)>0$ for $N$ large and some sum $a_1+\dots+a_r$ is a prime. (The tuple with all $n_i=0$ and
+$j=0$ would give the argument $0$, outside the support of $f$; it is a single tuple and harmless.) So $(R_1,\dots,R_r)$ is
+zero-sum-covered, and Theorem~\ref{thm:local} gives up-sets with $|R_i|/W\le\mu(\F_i)$. Classes outside $R_i$ contain fewer than
+$\delta M$ elements of $A_i$, so $|A_i|/N\le\mu(\F_i)+\delta+O(W/N)$.
+\end{proof}
+
+%======================================================================
+\section{The frontiers $\Phi$ and $\Psi_r$}\label{sec:frontiers}
+%======================================================================
+
+Let $w^{(z)}=(1/2,1/3,1/5,\dots)$ be the weights of the primes up to $z$ in increasing order of the primes, which is decreasing
+order of the weights, with all weights at most $1/2$. Theorems~\ref{thm:twoset} and~\ref{thm:rchain} therefore apply, and
+combined with Theorem~\ref{thm:local} they identify $\mathcal R^{(2)}_z=\down\mathrm{Ch}(w^{(z)})$ and
+$\mathcal R^{(r)}_z=\down\Th_r(w^{(z)})$.
+
+\subsection{Two summands}
+Let $\Phi_z(x)=\max\{y:(x,y)\in\down\mathrm{Ch}(w^{(z)})\}$, the staircase function, and $\Phi=\lim_z\Phi_z$. Equivalently,
+with the primes $\ell_1<\ell_2<\cdots$ and $\Phi_{(k)}$ the function built from $\ell_k,\ell_{k+1},\dots$,
+\[
+ \Phi_{(k)}(x)=\begin{cases}\frac1{\ell_k}+\big(1-\frac1{\ell_k}\big)\Phi_{(k+1)}(\ell_kx), & x\le 1/\ell_k,\\[2pt]
+ \frac1{\ell_k}\Phi_{(k+1)}\Big(\frac{x-1/\ell_k}{1-1/\ell_k}\Big), & x\ge1/\ell_k,\end{cases}
+\]
+in the sense of the limit of the finite staircases.
+
+\begin{theorem}[Properties of $\Phi$]\label{thm:Phi}
+(a) $\Phi$ is well defined, continuous and strictly decreasing, with $\Phi(0)=1$ and $\Phi(1)=0$.
+(b) $\Phi(\Phi(x))=x$; the unique fixed point is $1/2$.
+(c) $\Phi$ is singular: $\Phi'(x)=0$ for Lebesgue-almost every $x$.
+(d) At every corner $(x_e,y_e)$ of a finite staircase the left derivative of $\Phi$ is $0$ and the right derivative is $-\infty$.
+(e) $\Phi(1/2)=1/2$, $\Phi(1/6)=2/3$, $\Phi(7/30)=8/15$ and $\Phi(1/30)=11/15$.
+\end{theorem}
+\begin{proof}
+A node at depth $k$ is a word $e\in\{\AND,\OR\}^k$; it carries an $x$-interval $I_e$ and a $y$-interval $J_e$ whose
+endpoints are consecutive corners of the depth-$k$ staircase, with $|I_e|=\prod_i(w_i\text{ or }1-w_i)$ and
+$|J_e|=\prod_i(1-w_i\text{ or }w_i)$ (AND: $x$ gets proportion $w_i$, $y$ gets $1-w_i$; OR: the reverse).
+(a) Both lengths are at most $\prod_{\ell\le\ell_k}(1-1/\ell)\to0$, and corners persist as $k$ grows; this gives existence,
+continuity and strict monotonicity.
+(b) Duality $\F\mapsto\F^*$ exchanges $\AND$ and $\OR$ in a prefix chain and swaps the coordinates, so the set of corners is
+symmetric about the diagonal; a decreasing function with symmetric graph is an involution, with one fixed point, and $(1/2,1/2)$
+is a corner.
+(c) For Lebesgue-random $x$ the digits $e_i$ are independent with $\Pr(e_i=\AND)=w_i$. Then
+$\log(|J_{e|k}|/|I_{e|k}|)=\sum_{i\le k}X_i$ with $X_i=\pm\log(\ell_i-1)$, $\EE X_i=-(1-2/\ell_i)\log(\ell_i-1)$ and
+$\Var X_i\ll(\log\ell_i)^2/\ell_i$. Put $b_n=|\sum_{i\le n}\EE X_i|\asymp\sum_{i\le n}\log\ell_i\asymp\ell_n$, which increases
+to $\infty$. Since $\sum_i\Var X_i/b_i^2\ll\sum_i(\log\ell_i)^2/\ell_i^3<\infty$, Kolmogorov's strong law of large numbers (in the
+form: independent $X_i$, $b_n\uparrow\infty$ and $\sum\Var X_i/b_i^2<\infty$ imply $\sum_{i\le n}(X_i-\EE X_i)/b_n\to0$ a.s.,
+via Kronecker's lemma) gives $\sum_{i\le n}X_i=-(1+o(1))b_n\to-\infty$ almost surely. (Note that $\sum_i\Var X_i$ itself
+diverges, so the normalisation is needed.) Where $\Phi'(x)$ exists
+it equals the limit of difference quotients over the node intervals containing $x$, hence $0$.
+(d) Near a corner the curve to the left (right) is a positive-diagonal affine image of a tail curve $\Phi_{\rm t}$ (built from the
+primes after some point) near $(1,0)$ (near $(0,1)$), and such maps preserve slopes $0$ and $-\infty$. It therefore suffices that
+$(1-\Phi_{\rm t}(x))/x\to\infty$ as $x\to0^+$; by (b) this also gives $\Phi_{\rm t}(x)/(1-x)\to0$ as $x\to1^-$. Let the tail primes
+be $\ell'_1<\ell'_2<\cdots$ and $x_k=\prod_{i\le k}1/\ell'_i$. The chain $x_{\ell'_1}\wedge\dots\wedge x_{\ell'_k}$ gives the
+corner $(x_k,1-\prod_{i\le k}(1-1/\ell'_i))$, which lies on the graph. For $x_{k+1}\le x\le x_k$, monotonicity gives
+$(1-\Phi_{\rm t}(x))/x\ge\prod_{i\le k+1}(1-1/\ell'_i)/x_k\ge(1/\ell'_{k+1})\,\ell'_k2^{k-1}\ge2^{k-2}$, using
+$\prod_{i\le k+1}(1-1/\ell'_i)\ge\prod_{n=2}^{\ell'_{k+1}}(1-1/n)$ and Bertrand's postulate.
+(e) $(1/2,1/2)=\alpha_{1/2}(1,0)$, $(1/6,2/3)=\alpha_{1/2}(1/3,1/3)$, $(7/30,8/15)=\alpha_{1/2}\omega_{1/3}(1/5,1/5)$ and
+$(1/30,11/15)=\alpha_{1/2}\alpha_{1/3}(1/5,1/5)$ are corners of finite staircases; corners persist and lie on the graph.
+\end{proof}
+
+\begin{remark}[Boundary behaviour]\label{rem:boundary}
+The source notes also prove $1-\Phi(x)\sim e^{-\gamma}/\log\log(1/x)$ as $x\to0^+$ (Mertens' theorem along the corners
+$x_k$ above, with all primes), hence $\Phi(x)=\exp(-\exp((e^{-\gamma}+o(1))/(1-x)))$ as $x\to1^-$. The checking pass re-derived
+(a)--(c) of Theorem~\ref{thm:Phi} but \emph{not} this asymptotic, which we therefore record as a remark only. The proof of (d)
+given above uses only the elementary lower bound written there (in the source, (d) was deduced from the asymptotic).
+\end{remark}
+
+\begin{theorem}[Exact frontier for $r=2$]\label{thm:arith-two}
+Assume Input~\ref{inp:F}. If $A,B\subseteq[1,N]$ and $A+B$ contains no prime, then $|B|/N\le\Phi(|A|/N)+o(1)$ uniformly. For
+every $t\in[0,1]$ there are prime-free pairs with $|A|/N\to t$, $|B|/N\to\Phi(t)$, and every point under the
+graph is a limit of density pairs.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:transfer}(b) gives $|B|/N\le\Phi(|A|/N-\eps)+\eps$ for $N\ge N_0(\eps)$; $\Phi$ is uniformly continuous.
+The constructions of Theorem~\ref{thm:transfer}(a) give all corners, which are dense on the graph; subsets move below it.
+\end{proof}
+
+\begin{remark}
+(i) Elementary consequences, all presumably known: $|A|+|B|\le(1+o(1))N$, $|A||B|\le(1/4+o(1))N^2$, and $A+A$ prime-free implies
+$|A|\le(1/2+o(1))N$. (ii) The $o(1)$ cannot be made explicit at computable scales: the source notes observe that
+$A=$ evens together with one odd element beats $N\Phi(1/2+1/N)$ by roughly $e^{-\gamma}N/\log\log N$ (not refereed). (iii)
+The frontier does not change if the primes are replaced by $\cP+h$ for a fixed $h$ (translate one residue set).
+\end{remark}
+
+\subsection{Three or more summands}
+Let $\Psi_r=\mathcal R^{(r)}_\infty$, the closure of $\bigcup_z\down\Th_r(w^{(z)})$.
+
+\begin{theorem}[Exact frontier for $r\ge3$]\label{thm:arith-frontier}
+Assume Input~\ref{inp:F} and let $r\ge3$. The set of limit points of $(|A_1|/N,\dots,|A_r|/N)$ over $A_i\subseteq[1,N]$ with
+$A_1+\dots+A_r$ prime-free is exactly $\Psi_r$: if $A_1+\dots+A_r$ is prime-free then for $N\ge N_0(\eps)$ the vector of
+densities minus $\eps$ lies in $\Psi_r$, and every point of $\Psi_r$ is attained in the limit.
+\end{theorem}
+\begin{proof}
+Theorems~\ref{thm:transfer}, \ref{thm:local} and~\ref{thm:rchain} ($w_3=1/5\le1/2$).
+\end{proof}
+
+By Lemma~\ref{lem:corners}, every point of $T_r(w^{(z)})$ is $\sigma_{1/2}$ or has $r-1$ coordinates below $1/2$, so
+$\min_i|A_i|\le(1/2+o(1))N$ (sharp: all sets even). The following example shows how far $\Psi_3$ is from the pairwise bounds.
+
+\begin{proposition}\label{prop:1over30}
+Assume Input~\ref{inp:F}. If $A+B+C$ is prime-free, $|A|\ge 7N/30$ and $|B|\ge 8N/15$, then $|C|\le(1/30+o(1))N$, and this
+is sharp. The two-set bound applied to $(A,C)$ and $(B,C)$ gives only $|C|\le(7/30+o(1))N$.
+\end{proposition}
+\begin{proof}
+Because Theorem~\ref{thm:arith-frontier} subtracts $\eps$ from every coordinate, we need a neighbourhood version: for
+$0\le d<1/45$ and every $l$, every $t\in\down\Th_3(1/2,1/3,\dots,1/l)$ with $t_1\ge7/30-d$, $t_2\ge8/15-d$ has $t_3\le1/30$.
+Let $t\le P\in\Th_3$. Degenerate $P$ other than $e_3$ have $P_1=0$ or $P_2=0$, and $e_3$ has $P_3=0$. Since $P_2>1/2$,
+Lemma~\ref{lem:corners} forces $P=\tau^{1/2}_2(P')$, with $P'_1\ge7/15-2d>1/3$ and $P'_2\ge1/15-2d>0$; so either $P'=e_3$ or
+$P'=\tau^{1/3}_1(P'')$ with $P''_1\ge1/5-3d$ and $P''_2\ge1/5-6d$. Since $d<1/45$, both bounds are positive, so
+$P''\ne e_1,e_2$. In $\Th_3(1/5,1/7,\dots)$, the images $\tau_1,\tau_2$ and
+$\sigma_{1/5}$ have third coordinate $\le1/5$, and $e_3$ has third coordinate $0$; an image $\tau^{1/5}_3(x)$ would need
+$x_1\ge1-15d$ and $x_2\ge1-30d$, impossible by Lemma~\ref{lem:tools}(d) for $x\in T_3$ when $d<1/45$, while degenerate $x$
+give $x=e_3$ (then $\tau^{1/5}_3(e_3)=\sigma_{1/5}$) or a zero first or second coordinate. Hence $P''_3\le1/5$ and
+$P_3=P''_3/6\le1/30$. Sharpness: $\tau^{1/2}_2\tau^{1/3}_1(\sigma_{1/5})=(7/30,8/15,1/30)$; up to order it is realised by
+$30\Z$, $2\Z\cap(3\Z\cup5\Z)$, $2\Z\cup15\Z$, of densities $1/30$, $7/30$, $8/15$. Finally $\Phi(8/15)=7/30$ by
+Theorem~\ref{thm:Phi}(b),(e).
+\end{proof}
+
+\begin{remark}
+The volume of $\Psi_3$ is $0.13957919893\ldots$ (of which $1/8$ is the cube $[0,1/2]^3$), computed from the exact recursion
+$\mathrm{Vol}(u,w')=u^3+3u^2(1-u)\mathrm{Vol}(w')$ for the union of boxes over primes below $10^6$; the area under $\Phi$ is
+$0.31605819839\ldots$. These are numerical values, independently recomputed.
+\end{remark}
+
+%======================================================================
+\part*{Part II. Density exactly one half}
+\addcontentsline{toc}{part}{Part II. Density exactly one half}
+%======================================================================
+
+\section{A popular-sums lemma at density sum one}\label{sec:lemmaD}
+
+\begin{lemma}[Lemma D]\label{lem:D}
+For $\eta,m_0\in(0,1]$ there are $Q=\lfloor2/\eta\rfloor$, $\tau,\kappa>0$ and $L_0$ such that the following holds. Let
+$h_1,h_2:\Z\to[0,1]$ be supported in $[0,L]$, $L\ge L_0$, and suppose that for all $q\le Q$, all $j\bmod q$ and all
+$x\in[L/4,L]$,
+\[
+ \sum_{0\le n\le x,\ n\equiv j\,(q)}h_i(n)\ge(\mu_i-\tau)\frac xq\qquad(i=1,2),
+\]
+where $\mu_1+\mu_2\ge1$ and $\mu_i\ge m_0$. Then $\#\{n\in[L/2,L]:\ \sum_th_1(t)h_2(n-t)<\kappa L\}<\eta L$.
+\end{lemma}
+
+The example $h_1=h_2=\mathbf 1_{[0,L/2]}$ shows that the exceptional $n$ can fill the top $\kappa L$ of the window; the parity
+example $h_i=\mathbf 1_{2\Z}$ violates the hypothesis at $q=2$ and has half of all $n$ exceptional. The constants are chosen in
+the order $\eta,m_0\to k\to\lambda\to\eps_0\ (\text{hence }\tau,\kappa)\to L_0$ (notation below).
+
+\begin{remark}[Prior-art risk]
+Lemma~\ref{lem:D} is a robust ``popular sums'' statement in $\Z$ under one-sided per-class density hypotheses with density
+sum exactly $1$. We did not find it in the sources we consulted, but Kneser- and Freiman-type stability results in $\Z$ form a
+large literature, and the final AI referee rated the risk that Lemma~\ref{lem:D} is known as \emph{moderate}.
+\end{remark}
+
+\begin{lemma}[Pointwise facts]\label{lem:71}
+For $a,b\in[0,1]$: $|a+b-1|\le ab+(1-a)(1-b)$, $a(1-a)\le ab+(1-a)(1-b)$ and $b(1-b)\le ab+(1-a)(1-b)$.
+\end{lemma}
+\begin{proof}
+$a+b-1=ab-(1-a)(1-b)$. For the second, $ab+(1-a)(1-b)-a(1-a)=(1-a)^2-b(1-2a)$, whose minimum over $b\in[0,1]$ is $a^2$ or
+$(1-a)^2$.
+\end{proof}
+
+\begin{lemma}[A bad $n$ forces complementarity]\label{lem:72}
+Under the hypotheses of Lemma~\ref{lem:D}, if $n\in[L/2,L]$ and $\sum_th_1(t)h_2(n-t)<\kappa L$, then with
+$\eps_0=2\kappa+2\tau+1/L$:
+\[
+ \text{(R$_n$)}\ \ \sum_{t=0}^n|h_2(n-t)-1+h_1(t)|\le\eps_0L,\qquad
+ \text{(P)}\ \ \sum_{u\le n}h_i(u)(1-h_i(u))\le\eps_0L\ \ (i=1,2).
+\]
+\end{lemma}
+\begin{proof}
+Since the supports lie in $[0,L]$, $\sum_{t\le n}h_2(n-t)=\sum_{u\le n}h_2(u)$, so
+$\sum_{t\le n}(1-h_1(t))(1-h_2(n-t))=(n+1)-\sum_{t\le n}h_1-\sum_{u\le n}h_2+\sum_th_1(t)h_2(n-t)\le1+2\tau n+\kappa L$
+(hypothesis with $q=1$, $x=n$). Adding $\sum h_1h_2<\kappa L$ and applying Lemma~\ref{lem:71} termwise gives the claims.
+\end{proof}
+
+\begin{proposition}[Structure]\label{prop:81}
+Let $\eta\in(0,1)$ and $g(\rho)=\min(3\rho/2,(1+\rho)/2)$. Let $k=k(\eta)$ be the least integer $\ge\log_2(4/\eta)$ with
+$g^{(k)}(\eta/3)\ge9/10$ (so $k=O(\log1/\eta)$), let $0<\lambda\le2^{-k-6}\eta$ and $\lambda^*=2^{k+2}\lambda$. Let
+$h_1,h_2:[0,L]\to[0,1]$ and let $B\subseteq[L/2,L]$, $|B|\ge\eta L$, consist of $n$ satisfying (R$_n$) and (P) with parameter
+$\eps_0$. Put $\eps_3=(1+2^{k+2})\eps_0$ and $E=2^{k+2}\eps_0+7\eps_3$. If $\eps_3<\lambda\eta/400$ and
+$L\ge L_0(\eta,\lambda)$, there are $q\le2/\eta$ and $c_{i,j}\in\{0,1\}$ such that on $V=[\lambda^*L,L/2-\lambda^*L]$
+\[
+ \sum_{u\in V,\ u\equiv j\,(q)}|h_i(u)-c_{i,j}|\le EL\qquad(i=1,2,\ j\bmod q).
+\]
+\end{proposition}
+\begin{proof}
+(1) Cut $[L/2,L]$ into at most $1/(2\lambda)+1$ intervals of length $\le\lambda L$; one of them, $J$, has $|B_J|\ge\eta\lambda L$,
+$B_J=B\cap J$.
+(2) For $n,n'\in B_J$ and $d=n'-n$, substituting $u=n-t$, $u'=u+d$ in (R$_n$), (R$_{n'}$) and using $h_1(n-u)=h_1(n'-u')$ gives
+$\sum_{u\in[\lambda L,L/2]}|h_2(u)-h_2(u+d)|\le2\eps_0L$, and symmetrically for $h_1$; the ranges are admissible because
+$n,n'\ge L/2$ and $|d|\le\lambda L$.
+(3) Let $D=B_J-B_J$ and $q=\gcd(D)$. All of $B_J$ lies in one class mod $q$, so $\eta\lambda L\le\lambda L/q+1$ and
+$q\le2/\eta$ for $L$ large.
+(4) $A'=(D-\min D)/q$ has $0\in A'$, $\gcd(A')=1$ (it contains $0$, $\Delta/q$, $2\Delta/q$ and $D/q$ has gcd $1$), maximum
+$X'\le2\lambda L/q$ and $|A'|\ge(\eta/3)(X'+1)$. Let $S_j$ be the $2^j$-fold sumset of $A'$ (not a dilate); it has minimum $0$,
+gcd $1$ and maximum $2^jX'$. Input~\ref{inp:freiman} gives $|S_{j+1}|\ge\min(3|S_j|-3,|S_j|+2^jX')$, so the densities
+$\rho_j=|S_j|/(2^jX'+1)$ satisfy $\rho_{j+1}\ge g(\rho_j)-C/(\eta\lambda L)$. (This corrects the additive loss $1/100$ in
+the source, under which the iteration was undefined for small $\eta$.) For $L\ge L_0(\eta,\lambda)$ the accumulated loss after
+$k$ steps is below $1/40$, so $E_0:=S_k$ has density $\ge7/8$ in $[0,Y]$, $Y=2^kX'$.
+(5) For $0\le m\le Y/2$ the sets $E_0\cap[m,Y]$ and $(E_0+m)\cap[m,Y]$ each contain more than $(Y-m+1)/2$ points, so they meet,
+and $qm$ is a signed sum of $2^{k+1}$ elements of $D$ whose partial sums lie in $[-2^{k+1}\lambda L,2^{k+1}\lambda L]$. Chaining
+(2) along the partial sums gives
+$\sum_{u\in V'}|h_i(u)-h_i(u+qm)|\le2^{k+2}\eps_0L$ on $V'=[(2^{k+1}+1)\lambda L,\,L/2-2^{k+1}\lambda L]$. Moreover
+$qX'\ge2(|B_J|-1)$, so $qY/2\ge2^k(\eta\lambda L-1)\ge\lambda L$ since $2^k\eta\ge4$; hence $M':=\lfloor\lambda L/(2q)\rfloor\le Y/2$.
+(6) Let $A_i(u)=\frac1{M'}\sum_{0\le m<M'}h_i(u+qm)$. Averaging (5), $\sum_{u\in V}|h_i-A_i|\le2^{k+2}\eps_0L$; $A_i$ is
+$1/M'$-Lipschitz along each class mod $q$; and since $|x(1-x)-y(1-y)|\le|x-y|$, (P) gives $\sum_{u\in V}A_i(1-A_i)\le\eps_3L$.
+(7) On $[1/4,3/4]$, $x(1-x)\ge3/16$, so at most $(16/3)\eps_3L$ points of $V$ have $A_i(u)\in[1/4,3/4]$. A class containing
+points with $A_i\ge3/4$ and with $A_i\le1/4$ would, by the Lipschitz property, contain at least $M'/2-1\ge\lambda\eta L/16-2$
+points with $A_i\in[1/4,3/4]$, which exceeds $(16/3)\eps_3L$ when $\eps_3<\lambda\eta/400$. A class with no point outside
+$[1/4,3/4]$ would contribute about $L/(4q)\ge\eta L/8$ such points, also impossible. So each class is high ($c_{i,j}=1$) or low
+($c_{i,j}=0$).
+(8) For $A\ge3/4$, $1-A\le\frac43A(1-A)$; for $A\le1/4$, $A\le\frac43A(1-A)$; middle points contribute at most $1$ each. Hence
+$\sum_{u\in V,\,u\equiv j}|A_i-c_{i,j}|\le(\frac43+\frac{16}3)\eps_3L$, and with (6) the claim follows.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:D}]
+Choose $k$ as in Proposition~\ref{prop:81}, $\lambda\le2^{-k-6}\min(\eta,m_0)$, and then $\tau,\kappa$ so small and $L_0$ so
+large that $\eps_0=2\kappa+2\tau+1/L$ satisfies $\eps_3<\lambda\eta/400$, $qE<\min(m_0,\eta)/8$ and
+$\kappa+2\lambda^*+2qE<\eta/2$. Suppose the set $B$ of bad $n\in[L/2,L]$ has $|B|\ge\eta L$. By Lemma~\ref{lem:72} and
+Proposition~\ref{prop:81} we get $q\le2/\eta\le Q$ and $c_{i,j}$.
+All $c_{i,j}=1$: if $c_{2,j}=0$, then $\sum_{n\le L/2-\lambda^*L,\,n\equiv j}h_2(n)\le\lambda^*L/q+1+EL$, while the hypothesis gives
+at least $(m_0-\tau)(L/2-\lambda^*L)/q\ge(m_0-\tau)L/(4q)$, a contradiction; similarly for $h_1$. Hence
+$\sum_V(1-h_i)\le qEL$.
+For $n\in[L/2,L]$ let $I_n=[n-L/2+\lambda^*L,\,L/2-\lambda^*L]$; for $t\in I_n$ both $t$ and $n-t$ lie in $V$, and
+$|I_n|=L-n-2\lambda^*L$. So $\sum_th_1(t)h_2(n-t)\ge(L-n-2\lambda^*L)-2qEL$, and a bad $n$ satisfies
+$n>(1-\kappa-2\lambda^*-2qE)L$. Thus $|B|\le(\kappa+2\lambda^*+2qE)L+1<\eta L$, a contradiction.
+\end{proof}
+
+%======================================================================
+\section{The boundary case of the Alsetri--Shao theorem}\label{sec:half}
+%======================================================================
+
+\begin{theorem}\label{thm:half}
+Let $A$ be a set of primes with $\delta(A;W,b)\ge1/2$ for every $W$ and every $b$ coprime to $W$. Then
+$\#\{N\le X\ \text{even}:N\notin A+A\}=o(X)$. It suffices to assume the hypothesis for all $W$ of the form $W(z)q$ with $z$
+sufficiently large and $\mathrm{rad}(q)\mid W(z)$ (lower density in every class modulo $W'$ implies it modulo every divisor
+of $W'$).
+\end{theorem}
+
+Alsetri and Shao~\cite{AlsetriShao} prove this with $>1/2$ and show that no constant $<1/2$ suffices; their paper does not
+discuss the case of equality (checked against arXiv v2). Xi~\cite{Xi} obtained the same conclusion under a hypothesis of a
+different kind: Siegel--Walfisz-type equidistribution of $A$ in progressions to moduli up to any power of $\log x$, rather
+than a lower bound for the relative densities (we have read only the abstract of~\cite{Xi}). The proof follows the transference scheme of~\cite[Sec.~4]{AlsetriShao},
+with Lemma~\ref{lem:D} replacing their pigeonhole Lemma~3.3, and with two modifications: the Bohr set is made local, and the
+ambient group $\Z_N$ is taken large enough that no wrap-around occurs.
+
+We use the normalised Fourier transform $\widehat f(r)=\EE_{n\in\Z_N}f(n)e(-rn/N)$ and normalised convolution
+$f*g(n)=\EE_tf(t)g(n-t)$ on $\Z_N$, $N$ prime. For a finite $R'\subseteq\Z_N$ and $\eps\in(0,1/4]$ let
+$\mathcal B=\mathcal B(R',\eps)=\{x\in\Z_N:|e(xr/N)-1|\le\eps\ \forall r\in R'\}$. The following is~\cite[Lemma~3.2]{AlsetriShao}
+with the spectrum replaced by an arbitrary superset $R'$; we include the short proof.
+
+\begin{lemma}[Dense model with enlarged spectrum]\label{lem:bohr}
+Let $0\le f\le\nu$ on $\Z_N$, $\eps_1>0$, $R\supseteq\{r:|\widehat f(r)|\ge\eps_1\}$, $R'\supseteq R$, $\eps\in(0,1/4]$ with
+$2\eps\,\widehat\nu(0)\le\eps_1$, $\mathcal B=\mathcal B(R',\eps)$ and $g(n)=\EE_{b,b'\in\mathcal B}f(n+b-b')$. Then
+$|\mathcal B|\ge(\eps/9)^{|R'|}N$, $\EE g=\EE f$, $|\widehat g|\le|\widehat f|$ pointwise, $\|\widehat f-\widehat g\|_\infty\le\eps_1$,
+and $\|g\|_\infty\le\widehat\nu(0)+(9/\eps)^{|R'|}\sup_{r\ne0}|\widehat\nu(r)|$.
+\end{lemma}
+\begin{proof}
+Pigeonhole: cover the torus $(\R/\Z)^{R'}$ by $\lceil 8/\eps\rceil^{|R'|}\le(9/\eps)^{|R'|}$ boxes of side at most
+$\eps/8$; some box contains the points $(xr/N)_{r\in R'}$ for at least $(\eps/9)^{|R'|}N$ values of $x$, and their
+differences with a fixed one lie in $\mathcal B$ because $|e(\theta)-1|\le2\pi\|\theta\|$ and $2\pi/8<1$. With $\beta(r)=\EE_{b\in\mathcal B}e(-rb/N)$ we have $\widehat g=\widehat f\,|\beta|^2$, so
+$\widehat g(0)=\widehat f(0)$ and $|\widehat g|\le|\widehat f|$. For $r\in R'$, $|1-\beta(r)|\le\eps$, hence
+$|\widehat f(r)-\widehat g(r)|\le|1-|\beta(r)|^2|\,|\widehat f(r)|\le2\eps\widehat\nu(0)\le\eps_1$; for $r\notin R'$, $r\notin R$, and
+$|\widehat f(r)-\widehat g(r)|\le|\widehat f(r)|<\eps_1$. Finally $g\le\nu*\mu$ with $\widehat\mu=|\beta|^2$, and
+$\|\nu*\mu\|_\infty\le\sum_r|\widehat\nu(r)||\beta(r)|^2\le\widehat\nu(0)+\sup_{r\ne0}|\widehat\nu(r)|\cdot N/|\mathcal B|$ by
+Parseval ($\sum_r|\beta(r)|^2=N/|\mathcal B|$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:half}]
+\emph{Step 0 (set-up and order of constants).} Suppose not. Then there are $\eta>0$ and $M\to\infty$ with at least $\eta M$
+exceptions in $[M/2,M]$. Fix the constants of Lemma~\ref{lem:D} for $(\eta/4,m_0=1/2)$: $Q=\lfloor8/\eta\rfloor$, $\tau$,
+$\kappa$. Then choose, in this order: a spectrum level $\eps_1$, small in terms of $\kappa,\eta$; a Bohr radius
+$\eps\le\min(1/(4Q),c\tau,\eps_1/4)$; the number $D=2C_3\eps_1^{-3}+1+Q^2$, where $C_3$ is the constant of the restriction
+estimate in Step~2 (so the large spectrum at level $\eps_1$ of each $f_i$ has at most $C_3\eps_1^{-3}$ elements,
+\emph{uniformly in $z$}); then $z\ge Q$ so large that $\sup_{q>z}1/\varphi(q)\le(\eps/9)^{D}\tau/16$, and $W=W(z)$ (so
+$\mathrm{rad}(q)\mid W$ for $q\le Q$); finally $M$, $L$ and $N$. Only after $z$ and $N$ are fixed do we form the actual large
+spectrum $R=\{r:|\widehat{f_i}(r)|\ge\eps_1\text{ for }i=1\text{ or }2\}$ (it depends on the $f_i$, hence on $z$) and
+$R'=R\cup\{1\}\cup\{\mathrm{round}(aN/q):q\le Q,\ a\bmod q\}$, so that $|R'|\le D$. Thus only the size bound for $R$, not $R$
+itself, enters the choice of $z$.
+
+\emph{Step 1 (classes).} Some even $r\bmod W$ carries at least $\eta M/W$ exceptions $m\equiv r$ in $[M/2,M]$. Pick reduced
+$b_1+b_2\equiv r$. Let $L=\lfloor M/W\rfloor$ and take a prime $N\in[2.5L,3L]$.
+
+\emph{Step 2 (functions).} On $\Z_N\cong[1,N]$ let $\nu_i(n)=\frac{\varphi(W)}W\log(Wn+b_i)\mathbf 1[Wn+b_i\text{ prime}]$ and
+$f_i=\nu_i\mathbf 1_A(Wn+b_i)\mathbf 1_{n\le L}$. Cited inputs: $\|\widehat{f_i}\|_{\ell^3}=O(1)$ (Green's restriction
+estimate~\cite[Lemma~6.6]{Green2005}, since $f_i$ is of Green's form $N\mathbf 1_{A''}\cdot\lambda_{b,W,N}$) and
+$\sup_{r\ne0}|\widehat{\nu_i}(r)|\le\sup_{q>z}1/\varphi(q)+o(1)$, $\widehat{\nu_i}(0)=1+o(1)$ (the proof of Green's
+Lemma~6.2 with $z$ fixed, as in Input~\ref{inp:F}).
+
+\emph{Step 3 (per-class lower bounds).} For $q\le Q$, $j\bmod q$ and $x\in[L/4,L]$, the $n\le x$ with $n\equiv j\ (q)$
+correspond to primes $p=Wn+b_i$ in the class $b_i+Wj$ modulo $Wq$, which is reduced. The hypothesis, partial summation and
+the prime number theorem in progressions to the fixed modulus $Wq$ (discarding $p<M(\log M)^{-10}$) give
+$\sum_{n\le x,\,n\equiv j}f_i(n)\ge(1/2-\tau/4)x/q$ for $M$ large; only finitely many classes are involved.
+
+\emph{Step 4 (local dense model).} Apply Lemma~\ref{lem:bohr} with the spectrum $R'$ and radius $\eps$ (note
+$2\eps\widehat{\nu_i}(0)\le\eps_1$ for $M$ large, as $\eps\le\eps_1/4$); let $\mathcal B$ be the Bohr set and $g_i(n)=\EE_{b,b'\in\mathcal B}f_i(n+b-b')$.
+Then $\EE g_i=\EE f_i$, $\|\widehat{f_i}-\widehat{g_i}\|_\infty\le\eps_1$, $\|\widehat{g_i}\|_{\ell^3}\le\|\widehat{f_i}\|_{\ell^3}=O(1)$,
+and, since $\sup_{r\ne0}|\widehat{\nu_i}(r)|\le(\eps/9)^D\tau/16+o(1)$ by Step~2 and the choice of $z$,
+$\|g_i\|_\infty\le1+o(1)+(9/\eps)^{D}\big((\eps/9)^D\tau/16+o(1)\big)\le1+\tau/4$ for $M$ large. For $x\in\mathcal B-\mathcal B$, the
+frequency $1$ gives $|x|\le\eps N/2$, and the frequencies $\mathrm{round}(aN/q)$ give $\|xa/q\|\le3\eps<1/q$, so $q\mid x$
+for all $q\le Q$. Hence the shifts preserve residues modulo every $q\le Q$, and each moves a class sum by at most the
+$\nu_i$-mass of a class interval of length $\eps N/2$, which is $(1+o(1))\eps N/(2q)$ by the prime number theorem in
+progressions to a fixed modulus. Truncate: $h_i=g_i\mathbf 1_{[0,L]}/(1+\tau/4)$; this loses only $O(\eps L/q)$ in each class
+sum, can only lower $h_1*h_2$, and puts $h_i$ in the setting of Lemma~\ref{lem:D} with $\mu_i=1/2$.
+
+\emph{Step 5 (Lemma~\ref{lem:D}).} Outside a set of fewer than $(\eta/4)L$ values $n\in[L/2,L]$ we have
+$\sum_th_1(t)h_2(n-t)\ge\kappa L$. The supports lie in $[-\eps N,L+\eps N]$ and $2L+4\eps N<N$, so convolution in $\Z_N$ equals
+integer convolution and $g_1*g_2(n)\ge\kappa L/N\ge\kappa/3$ for these $n$ (normalised convolution on $\Z_N$).
+
+\emph{Step 6 ($L^2$ transfer).} The argument of~\cite[Lemma~3.4]{AlsetriShao} with $p=3\in(2,4)$ shows that
+$\#\{n:f_1*f_2(n)\le\kappa/12,\ g_1*g_2(n)\ge\kappa/3\}\le(\eta/8)N$ once $\eps_1$ is small in terms of $\kappa,\eta$.
+
+\emph{Step 7 (conclusion).} The supports of $f_i$ lie in $[1,L]$ and $N>2L$, so $f_1*f_2(n)>0$ means $n=n_1+n_2$ with
+$Wn_i+b_i\in A$, i.e.\ $m=Wn+b_1+b_2$ is a sum of two primes of $A$. The exceptional $m\equiv r$ in $[M/2,M]$ correspond to
+$n\in[L/2-1,L]$; all but $O(\eta L)$ of them are represented, contradicting Step~1 after rescaling $\eta$ by an absolute
+constant.
+\end{proof}
+
+\begin{remark}
+(i) The proof also gives a ``pair form'': if for a fixed class $c\bmod W_0$ and all large $z$ every even $r\equiv c$ admits an
+admissible pair $(b,r-b)$ whose lifts modulo $W(z)q$ ($q\le Q$, $\mathrm{rad}(q)\mid W(z)$) have relative lower densities
+$d_1$, $d_2$ with $d_1+d_2\ge1$ and $\min d_i\ge m_0>0$, then almost all $N\equiv c$ lie in $A+A$. Information at a single level
+$W$ does not suffice in general: by~\cite[Thm.~1.1]{AlsetriShao}, for every $\eps>0$ there is a set of primes of relative
+density at least $1-\eps$ whose sumset misses a positive proportion of the even numbers. (We do not claim that every one-level
+profile of class densities is realised in this way.) (ii) Whether \emph{all} large even $N$ must be represented under the hypothesis of
+Theorem~\ref{thm:half} is answered negatively by Theorem~\ref{thm:pell} below.
+\end{remark}
+
+\section{No uniform rate, and a Pell family}\label{sec:norate}
+
+Both results below rest on the following \emph{phase identity}: if $\alpha\in\R$, $p+q=N$, and $u=\{p\alpha\}$,
+$v=\{q\alpha\}$ lie in $[0,1/2)$, then $u+v\in[0,1)$ and $u+v\equiv N\alpha\pmod1$, so $u+v=\{N\alpha\}$.
+
+\begin{theorem}[No uniform rate]\label{thm:norate}
+Let $\delta:[2,\infty)\to(0,1/4]$ be non-increasing with $\delta(x)\to0$, and let
+$A_\delta=\{p:\delta(p)<\{p\sqrt2\}<1/2\}$. Then:
+(i) $A_\delta$ has relative density exactly $1/2$ (the limit exists) in every reduced class modulo every $W$;
+(ii) every even $N$ with $\{N\sqrt2\}\le2\delta(N)$ is not in $A_\delta+A_\delta$;
+(iii) $\#\{N\le X\text{ even}:N\notin A_\delta+A_\delta\}\ge\delta(X)X-C\log X$.
+\end{theorem}
+\begin{proof}
+(i) By Vinogradov's estimate for exponential sums over primes~\cite[Thm.~13.6]{IwaniecKowalski} and orthogonality of Dirichlet
+characters (Section~\ref{sec:inputs}), $\{p\sqrt2\}$ is equidistributed over the primes in each reduced class; the relative density of $\{\eps<\{p\sqrt2\}<1/2\}$ is $1/2-\eps$ for
+every fixed $\eps>0$, and $\delta(p)\to0$. (ii) If $N=p+q$ with $p,q\in A_\delta$, the phase identity gives
+$\{N\sqrt2\}>\delta(p)+\delta(q)\ge2\delta(N)$, since $p,q\le N$ and $\delta$ is non-increasing. (iii) For $N=2n\le X$,
+$\delta(N)\ge\delta(X)$, so the count is at least $\#\{n\le X/2:\{n\cdot2\sqrt2\}\le2\delta(X)\}=\delta(X)X+O(\log X)$, the error
+coming from the discrepancy of $\{n\cdot2\sqrt2\}$ ($2\sqrt2=[2;\overline{1,4}]$ is badly approximable)~\cite[Ch.~2,
+Thm.~3.4]{KuipersNiederreiter}.
+\end{proof}
+
+\begin{corollary}
+For every function $\eps(X)\to0$ there is a set $A$ of primes with relative density exactly $1/2$ in every reduced class modulo
+every $W$ such that $\#\{N\le X\text{ even}:N\notin A+A\}>\eps(X)X$ for all large $X$. Thus Theorem~\ref{thm:half} admits no
+uniform rate.
+\end{corollary}
+\begin{proof}
+Take $\delta(X)=\min\big(1/4,\max(\sup_{y\ge X}2\eps(y),(\log X)^2/X)\big)$, which is non-increasing for $X\ge e^2$ and tends to
+$0$. If $\eps(X)X>C\log X$ then the count is at least $2\eps(X)X-C\log X>\eps(X)X$; otherwise it is at least
+$(\log X)^2-C\log X>\eps(X)X$ for large $X$.
+\end{proof}
+
+\noindent The checking pass rated the folklore risk of Theorem~\ref{thm:norate} as high: once the phase identity is noticed,
+the perturbation is short. We record it because the conclusion (no rate at the boundary) contrasts with the power saving
+$O(X^{1-c})$ of~\cite{MontgomeryVaughan} for the full set of primes.
+
+\begin{theorem}[Pell family]\label{thm:pell}
+Let $A_0=\{p:\{p\sqrt2\}<1/2\}$, which has relative density $1/2$ in every reduced class. Let $P_0=0$, $P_1=1$,
+$P_{n+1}=2P_n+P_{n-1}$. For odd $n\ge3$, $2P_n\in A_0+A_0$ if and only if $P_n$ is prime. In particular $2P_n\notin A_0+A_0$
+for every odd composite $n$, and $\#\{N\le X:\ N\text{ even},\ N\notin A_0+A_0\}\ge(c_0-o(1))\log X$ with
+$c_0=1/(2\log(1+\sqrt2))=0.567\ldots$.
+\end{theorem}
+\begin{proof}
+For odd $n$, $H_n-P_n\sqrt2=(1-\sqrt2)^n<0$ with $H_n\in\Z$, so $\theta:=\{P_n\sqrt2\}=(\sqrt2-1)^n<1/4$ for $n\ge3$ and
+$\{2P_n\sqrt2\}=2\theta<1/2$. If $2P_n=p+q$ with $p,q\in A_0$, the phase identity gives $\{p\sqrt2\},\{q\sqrt2\}\le2\theta$. If
+$p\ne P_n$, then $k=p-P_n$ satisfies $0<|k|<P_n$ and $\|k\sqrt2\|\le2\theta$. But for $0<|k|<P_n$ Lagrange's best
+approximation theorem~\cite[Thms.~16--17]{Khinchin} gives $\|k\sqrt2\|\ge\|P_{n-1}\sqrt2\|=\theta/(\sqrt2-1)>2\theta$, a contradiction. Hence
+$p=q=P_n$ (which is odd), and $2P_n$ is represented iff $P_n$ is prime. $(P_n)$ is a strong divisibility sequence, so for odd
+composite $n$ and a divisor $1<d<n$, $1<P_d<P_n$ and $P_d\mid P_n$. Finally $2P_n\le X$ for $n\le\log X/\log(1+\sqrt2)+O(1)$, and
+almost all odd $n$ in this range are composite.
+\end{proof}
+
+\noindent So at density exactly $1/2$ the exceptional set is $o(X)$ (Theorem~\ref{thm:half}), every $o(X)$ rate can be
+exceeded (Theorem~\ref{thm:norate}), and even the clean Bohr set $A_0$ has infinitely many exceptions. Below $1/2$ a positive
+proportion can be missed~\cite{AlsetriShao}.
+
+\begin{remark}[Open]
+For $A_0$ the number of exceptions in $[X,2X]$ is expected to tend to infinity (heuristically like $\log^2X$); the source notes
+reduce this to a prime-avoidance statement of twin-prime type on small sets, and it remains open.
+\end{remark}
+
+%======================================================================
+\part*{Part III. Ramsey--Goldbach}
+\addcontentsline{toc}{part}{Part III. Ramsey--Goldbach}
+%======================================================================
+
+\section{Monochromatic representations}\label{sec:ramsey}
+
+\subsection{Statements}
+Recall $r_{\mathrm{mono}}$ and $\theta_k$ from the introduction; $r_{\mathrm{mono}}(N)$ counts ordered pairs $(p,q)$ of primes of
+the same colour with $p+q=N$. All results of this section are conditional only on \ref{I1}, \ref{I2}, \ref{I2p} of
+Section~\ref{sec:inputs3}.
+
+\begin{theorem}[Two colours]\label{thm:two-colours}
+For every $2$-colouring of the primes and every $\delta>0$ there is $c>0$ such that the even $N$ with
+$r_{\mathrm{mono}}(N)\ge cN/\log^2N$ have lower density at least $1/2-e^*-\delta$ among the even numbers, where
+\begin{gather*}
+ e^*=\frac{31599394707101837754277}{9855964130512500000000000}=0.0032061190857\ldots,\\
+ 1/2-e^*=0.4967938\ldots
+\end{gather*}
+\end{theorem}
+
+\begin{theorem}[$k$ colours]\label{thm:k-colours}
+For $k\ge2$, $\theta_k\ge\frac1k-\frac{2(k-1)}ke_k$, where $e_k$ is defined by the finite computation in
+Section~\ref{sec:spectral} with the parameters of Table~\ref{tab:tau}. In particular $e_2=e^*$, and
+\[
+ \theta_3\ge\frac{1083521006181442720712903}{3285321376837500000000000}=0.3298067\ldots,\qquad\theta_4\ge0.2463131,\qquad\theta_5\ge0.1960080.
+\]
+\end{theorem}
+\noindent The exact values are $\theta_4\ge15078593405241204485719/61217168512500000000000$ and
+$\theta_5\ge11039131069534410468749/56319795031500000000000$.
+
+\begin{proposition}[Upper bounds]\label{prop:upper}
+$\theta_k\le1/2$ for all $k\ge2$, and $\theta_k\le1/3$ for $k\ge4$.
+\end{proposition}
+\begin{proof}
+Colour odd primes by $p\bmod4$ (and $2$ arbitrarily). For $N\equiv0\pmod4$ a representation by two odd primes of the same colour
+would have $p\equiv q\pmod4$, hence $N\equiv2\pmod4$; so $r_{\mathrm{mono}}(N)\le2$. For $k\ge4$ colour odd primes $p>3$ by
+$p\bmod12\in\{1,5,7,11\}$ and $2,3$ arbitrarily: a monochromatic representation by primes $>3$ has $N\equiv2p\in\{2,10\}\pmod{12}$, so
+the even classes $0,4,6,8\pmod{12}$ have $r_{\mathrm{mono}}(N)\le4$.
+\end{proof}
+
+\subsection{Set-up}
+Fix $z\ge5$ and $m=4\prod_{3\le\ell\le z}\ell$; $U=(\Z/m)^\times$; $E$ the set of even classes modulo $m$. Let
+$v_1,\dots,v_k\in\R^{k-1}$ be the vertices of a regular simplex with $\langle v_i,v_j\rangle=1$ for $i=j$ and $-1/(k-1)$
+otherwise, so that $[i=j]=(1+(k-1)\langle v_i,v_j\rangle)/k$ (for $k=2$, $v_{1,2}=\pm1$). For a colouring $\mathrm{col}$ put
+$V(p)=v_{\mathrm{col}(p)}$ and $\omega_k=(k-1)/k$. For $X$ large let $\varpi(p)=\log p\,e^{\Lambda p/X}$ for $z<p\le X$, with a
+parameter $\Lambda\ge2$; for $p+q=N$, $\varpi(p)\varpi(q)=e^{\Lambda N/X}\log p\log q$ depends only on $N$. Let
+$f_j(x)$ be the $\varpi$-weighted proportion of colour $j$ among the primes $p\equiv x\pmod m$ in $(z,X]$, and
+$F(x)=\sum_jf_j(x)v_j$, so $|F(x)|\le1$. For $c\in E$ consider pairs $(x,y)\in U^2$ with $x+y=c$, uniformly distributed (there
+are $r(c)$ of them), and put
+\[
+ Z=\langle F(x),F(y)\rangle,\quad \mu_c=\EE_cZ,\quad \mathcal P=\tfrac{1+(k-1)Z}{k}=\textstyle\sum_jf_j(x)f_j(y),\quad M_c=\EE_c\mathcal P.
+\]
+For even $N\le2X$ let $s(N)\in[0,1]$ be the $\log p\log q$-weighted proportion of monochromatic pairs among $p+q=N$,
+$z<p,q\le X$ ($s(N)=0$ if there are none). On the class $c$ use the measure $\nu_c(N)=e^{\Lambda N/X}T(N)$ on the even
+$N\le2X$ with $N\equiv c$. All these objects depend on $X$.
+
+\subsection{Exact class identities}
+\begin{lemma}[Class mean and class deviation]\label{lem:C12}
+Assume \ref{I1} and \ref{I2p}. For each $c\in E$, as $X\to\infty$:
+\begin{enumerate}[label=(\roman*)]
+\item the $\nu_c$-mean of $s$ over $N\equiv c$ equals $M_c+o(1)$;
+\item the $\nu_c$-mean of $|s-M_c|$ is at most $a_c+o(1)$, where $a_c=2(M_c-\EE_c\mathcal P^2)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i) Summing over all even $N\le2X$ with $N\equiv c$ reassembles all pairs $(p,q)$, $z<p,q\le X$, with $p\equiv x$, $q\equiv y$,
+$x+y=c$: $\sum_{N\equiv c}\nu_c(N)s(N)=\sum_{x+y=c}\sum_jS_j(x)S_j(y)$ with
+$S_j(x)=\sum_{p\equiv x,\,\mathrm{col}(p)=j}\varpi(p)$, and $\sum_{N\equiv c}\nu_c(N)=\sum_{x+y=c}S(x)S(y)$,
+$S(x)=\sum_{p\equiv x}\varpi(p)$ (sums over $z<p\le X$). By \ref{I1} and partial summation, $S(x)=(1+o(1))S_0$ uniformly in
+$x\in U$, where $S_0=\varphi(m)^{-1}\sum_{z<p\le X}\varpi(p)$; so the ratio is $\EE_c\mathcal P+o(1)$.
+(ii) For even $N\equiv c$ let $\bar s(N)=T(N)^{-1}\sum_{x\in U,\,c-x\in U}R_x(N)\,\mathcal P(x,c-x)$, the weighted mean of
+$\mathcal P(p\bmod m,q\bmod m)$ over $p+q=N$. For fixed $(x,y)$, under the product of the two $\varpi$-weighted class measures the
+indicator $\mathbf e$ of ``same colour'' has mean $\mathcal P(x,y)$, and $\EE|\mathbf e-\mathcal P|=2\mathcal P(1-\mathcal P)$ for a
+Bernoulli variable; summing, $\sum_{N\equiv c}\nu_c|s-\bar s|\le\sum_{x+y=c}S(x)S(y)\,2\mathcal P(1-\mathcal P)$, whose ratio to the
+total mass is $a_c+o(1)$ by \ref{I1}. Next, for $N\equiv c$ and $x\in U$ we have $(N-x,m)=1$ iff $c-x\in U$, so the indicator in
+\ref{I2p} equals $1$ exactly on the admissible pairs, and $\sum_{x\in U,\,c-x\in U}\frac{T(N)}{r(c)}\mathcal P(x,c-x)=T(N)M_c$.
+Hence $T(N)|\bar s(N)-M_c|\le\sum_{x\in U}|R_x(N)-\mathbf 1[(N-x,m)=1]T(N)/r(c)|$ (using $0\le\mathcal P\le1$), and by \ref{I2p}
+\[
+ \sum_{N\equiv c}\nu_c(N)|\bar s(N)-M_c|\le e^{2\Lambda}\sum_{x\in U}\sum_{N\le2X}\Big|R_x(N)-\mathbf 1[(N-x,m)=1]\frac{T(N)}{r(N\bmod m)}\Big|
+ =o(X^2),
+\]
+while the total $\nu_c$-mass $r(c)S_0^2(1+o(1))$ is $\gg_{z,\Lambda}X^2$. Combine.
+\end{proof}
+For $k=2$, (ii) reads: the $\nu_c$-mean of $|\psi-\mu_c|$ is at most $1-\EE_c[Z^2]$, where $\psi=2s-1$.
+
+\begin{lemma}[One class]\label{lem:C3}
+Let $\xi\in(0,1)$ and let $\delta_c=\delta_c(X)$ be the $\nu_c$-proportion of the even $N\le2X$, $N\equiv c$, with $s(N)<\xi$.
+Then, uniformly in $c$,
+\[
+ \delta_c\le \omega_k\big(1-\mu_c-\omega_k\Var_cZ\big)+O(\sqrt\xi)+o(1).
+\]
+For $k=2$: $\delta_c\le(1-\mu_c)/2-\Var_c/4+O(\sqrt\xi)+o(1)$.
+\end{lemma}
+\begin{proof}
+Markov's inequality for $1-s$ gives $\delta_c\le(1-M_c)/(1-\xi)+o(1)$. Since the mean of $s-M_c$ is $o(1)$, the $L^1$ deviation is
+twice the mean of $(M_c-s)_+$ up to $o(1)$, and that mean is at least $\delta_c(M_c-\xi)$; so $\delta_c\le a_c/(2(M_c-\xi))+o(1)$
+when $M_c>\xi$. If $M_c<\sqrt\xi$ use the first bound (the target is then $\ge1-M_c-O(\sqrt\xi)$ since $\Var\mathcal P\le M_c$);
+otherwise the second loses a factor $1+O(\sqrt\xi)$. Finally $a_c/(2M_c)=1-\EE\mathcal P^2/M_c\le1-M_c-\Var\mathcal P$ (as $M_c\le1$),
+$\Var\mathcal P=\omega_k^2\Var Z$, and $1-M_c=\omega_k(1-\mu_c)$.
+\end{proof}
+
+\begin{lemma}[Conversion to natural density]\label{lem:C4}
+Assume \ref{I1} and \ref{I2}. Fix $z\ge5$, $\Lambda\ge2$, $\xi\in(0,1)$, $\theta\in(0,1]$, and put $c_0=\xi\theta/(4\Lambda)$.
+Suppose that $\beta\in[0,1]$ satisfies $|E|^{-1}\sum_{c\in E}\delta_c(X)\le\beta+o(1)$ as $X\to\infty$, with $\delta_c(X)$ as in
+Lemma~\ref{lem:C3}. Then the upper density, among the even numbers, of $\mathcal M=\{N\text{ even}:r_{\mathrm{mono}}(N)<c_0N/\log^2N\}$
+is at most
+\[
+ \beta+\theta^2/2+C\big(1/z+\log\Lambda/\Lambda\big)
+\]
+with an absolute constant $C$.
+\end{lemma}
+\begin{proof}
+All implied constants below are absolute unless indicated; $o(1)$ refers to $X\to\infty$ with $z,\Lambda,\xi,\theta$ fixed, and is
+uniform in everything else. $N$ always denotes an even integer.
+
+\emph{Arithmetic facts.} Write $\mathfrak S(N)=2C_2\,\mathfrak S_z(N)(1+\rho_N)$ with
+$\mathfrak S_z(N)=\prod_{\ell\mid N,\,3\le\ell\le z}\frac{\ell-1}{\ell-2}$, which depends only on $c=N\bmod m$, and
+$1+\rho_N=\prod_{\ell\mid N,\,\ell>z}\frac{\ell-1}{\ell-2}=\sum_dh(d)$, the sum over squarefree $d\mid N$ all of whose prime factors
+exceed $z$, with $h(d)=\prod_{\ell\mid d}(\ell-2)^{-1}$; in particular $\rho_N\ge0$. Counting $x\bmod\ell$ with $x,c-x\not\equiv0$
+gives $r(c)=r_0\,\mathfrak S_z(c)$ with $r_0=2\prod_{3\le\ell\le z}(\ell-2)$.
+
+\emph{Step 1 (the weight).} For $X<N\le2X$ put $g_X(N)=e^{\Lambda N/X}(2X-N)$ and $G_X=\sum_{X<N\le2X}g_X(N)$. With $u=2X-N$,
+$g_X=e^{2\Lambda}ue^{-\Lambda u/X}$ is unimodal in $u$ with maximum $e^{2\Lambda}X/(e\Lambda)$, so comparing the sum over even $N$
+with $\tfrac12\int du$,
+\[
+ G_X=\tfrac12e^{2\Lambda}(X/\Lambda)^2\big(1-(1+\Lambda)e^{-\Lambda}\big)+O(e^{2\Lambda}X/\Lambda),\qquad
+ \sum_{2X-N<\theta X/\Lambda}g_X(N)\le\tfrac12e^{2\Lambda}(X/\Lambda)^2\cdot\tfrac{\theta^2}2+O(e^{2\Lambda}X/\Lambda),
+\]
+using $\int_0^{\theta X/\Lambda}ue^{-\Lambda u/X}du\le\theta^2X^2/(2\Lambda^2)$. As $(1+\Lambda)e^{-\Lambda}\le1/2$ for $\Lambda\ge2$,
+we get $G_X\ge e^{2\Lambda}X^2/(5\Lambda^2)$ for large $X$, and the second sum is at most
+$(\theta^2/2)(1+2(1+\Lambda)e^{-\Lambda})G_X+o(G_X)\le(\theta^2/2+C\Lambda e^{-\Lambda})G_X+o(G_X)$.
+
+\emph{Step 2 (normalised measure).} For $N\le2X$, $N\equiv c$, put $\tilde\nu(N)=\nu_c(N)/\mathfrak S_z(c)$, and let
+$B_X=\{N\le2X:s(N)<\xi\}$ and $\mathcal N_X=\{N\le2X\}$. By the proof of Lemma~\ref{lem:C12}(i),
+$\nu_c(\{N\equiv c\})=r(c)S_0^2(1+o(1))$, so $\tilde\nu(\{N\equiv c\})=r_0S_0^2(1+o(1))$ for every $c\in E$. Hence, as $0\le\delta_c\le1$,
+\[
+ \tilde\nu(B_X)=\sum_{c\in E}\delta_c(X)\,\tilde\nu(\{N\equiv c\})=r_0S_0^2\Big(\sum_{c}\delta_c(X)+o(1)\Big)\le(\beta+o(1))\,\tilde\nu(\mathcal N_X).
+\]
+
+\emph{Step 3 (the total mass).} We bound $\tilde\nu(\mathcal N_X)$ from above, using $\mathfrak S_z\ge1$. (a) $N\le X$:
+$\sum_{N\le X}\tilde\nu(N)\le e^\Lambda\sum_NT(N)\le e^\Lambda(\sum_{p\le X}\log p)^2\ll e^\Lambda X^2$.
+(b) $N\in\mathcal E_X$ (the exceptional set of \ref{I2} with $A=3$): trivially $T(N)\le N\log^2X$, so
+$\tilde\nu(\mathcal E_X)\le e^{2\Lambda}|\mathcal E_X|\,2X\log^2X=o(e^{2\Lambda}X^2)$.
+(c) $X<N\le2X$, $N\notin\mathcal E_X$: by \ref{I2}, $\tilde\nu(N)\le e^{\Lambda N/X}(\mathfrak S(N)(2X-N)+o(X))/\mathfrak S_z(N)
+\le2C_2(1+\rho_N)g_X(N)+o(e^{2\Lambda}X)$. For odd $d$ the even multiples of $d$ form a progression of difference $2d$, so by
+unimodality $\sum_{d\mid N}g_X(N)\le G_X/d+2\max g_X$; hence
+\[
+ \sum_{X<N\le2X}(1+\rho_N)g_X(N)\le G_X\prod_{\ell>z}\Big(1+\frac1{\ell(\ell-2)}\Big)+O\Big(\frac{e^{2\Lambda}X}{\Lambda}\sum_{d\le2X}h(d)\Big)
+ \le(1+2/z)G_X+O(e^{2\Lambda}X\log X),
+\]
+since $\prod_{\ell>z}(1+1/(\ell(\ell-2)))\le\exp(\sum_{n>z}1/((n-1)(n-2)))\le1+2/z$ for $z\ge5$, and
+$\sum_{d\le2X}h(d)\le\prod_{\ell\le2X}(1+1/(\ell-2))\ll\log X$. Altogether, with $G_X\gg e^{2\Lambda}X^2/\Lambda^2$,
+\[
+ \tilde\nu(\mathcal N_X)\le2C_2G_X\big(1+2/z+C\Lambda^2e^{-\Lambda}+o(1)\big).
+\]
+
+\emph{Step 4 (the bad set, from below).} For $X<N\le2X$, $N\notin\mathcal E_X$, \ref{I2} and $\rho_N\ge0$ give
+$\tilde\nu(N)\ge2C_2g_X(N)-o(e^{2\Lambda}X)$. Summing over $N\in B'_X:=B_X\cap(X,2X]\setminus\mathcal E_X$ and using Steps~2--3 and
+$\beta\le1$,
+\[
+ \sum_{N\in B'_X}g_X(N)\le\frac{\tilde\nu(B_X)}{2C_2}+o(G_X)\le\big(\beta+2/z+C\Lambda^2e^{-\Lambda}+o(1)\big)G_X.
+\]
+
+\emph{Step 5 (an $X$-free set).} Let $X<N\le2X$ with $N\notin B_X\cup\mathcal E_X$ and $2X-N\ge\theta X/\Lambda$. Since
+$\log p\log q\le\log^2X$ for $p,q\le X$, and $\mathfrak S(N)\ge2C_2>1$,
+\[
+ r_{\mathrm{mono}}(N)\ge\frac{s(N)T(N)}{\log^2X}\ge\frac{\xi\,(\mathfrak S(N)\theta X/\Lambda-o(X))}{\log^2X}\ge\frac{\xi\theta X}{\Lambda\log^2X}
+ \ge\frac{c_0N}{\log^2N}
+\]
+for $X$ large, because $N\le2X$ and $\log N\ge\log X$. Hence $\mathcal M\cap(X,2X]\subseteq B'_X\cup\mathcal E_X\cup\{N:2X-N<\theta X/\Lambda\}$.
+As $\sum_{N\in\mathcal E_X}g_X(N)\le|\mathcal E_X|e^{2\Lambda}X/\Lambda=o(G_X)$, Steps~1 and~4 give, for all large $X$,
+\begin{equation}\label{eq:C4window}
+ \sum_{N\in\mathcal M\cap(X,2X]}g_X(N)\le\big(\beta+\theta^2/2+2/z+C\Lambda^2e^{-\Lambda}+o(1)\big)\,G_X .
+\end{equation}
+
+\emph{Step 6 (averaging over the scale).} Put $\hat g_X(N)=(\Lambda/X)^2e^{-2\Lambda}g_X(N)=(\Lambda/X)^2ue^{-\Lambda u/X}$ ($u=2X-N$)
+for $X<N\le2X$ and $\hat g_X(N)=0$ otherwise; by Step~1, $\sum_N\hat g_X(N)\le\frac12+o(1)$. Multiply~\eqref{eq:C4window} by
+$(\Lambda/X)^2e^{-2\Lambda}$ and integrate over $X\in[Y,2Y]$:
+\[
+ \sum_{N\in\mathcal M}H(N)\le\big(\beta+\theta^2/2+2/z+C\Lambda^2e^{-\Lambda}+o(1)\big)\frac Y2,\qquad H(N):=\int_Y^{2Y}\hat g_X(N)\,dX,
+\]
+with $o(1)$ now as $Y\to\infty$. Let $\epsilon=\log\Lambda/\Lambda$ and $2Y<N\le4Y(1-\epsilon)$. Substituting $u=2X-N$
+($dX=du/2$, $X_u=(N+u)/2$) and keeping only $0\le u\le\epsilon N$ (for which $Y<X_u\le2Y$ and $u<N$), we have
+$(\Lambda/X_u)^2\ge(2\Lambda/N)^2(1+\epsilon)^{-2}$ and $e^{-\Lambda u/X_u}\ge e^{-2\Lambda u/N}$, so
+\[
+ H(N)\ge\frac{1}{2(1+\epsilon)^2}\int_0^{2\Lambda\epsilon}te^{-t}\,dt=\frac{1-(1+2\log\Lambda)\Lambda^{-2}}{2(1+\epsilon)^2}
+ \ge\frac12\Big(1-C\frac{\log\Lambda}\Lambda\Big).
+\]
+We may assume $C\log\Lambda/\Lambda\le1/2$ (otherwise the claimed bound exceeds $1$ for a suitable $C$ and there is nothing to
+prove). Hence the number of $N\in\mathcal M\cap(2Y,4Y(1-\epsilon)]$ is at most
+$(1+C\log\Lambda/\Lambda)(\beta+\theta^2/2+2/z+C\Lambda^2e^{-\Lambda}+o(1))Y$, and $(4Y(1-\epsilon),4Y]$ contains at most
+$2\epsilon Y+1$ even numbers. Since $\beta+\theta^2/2\le2$ and $\Lambda^2e^{-\Lambda}\ll\log\Lambda/\Lambda$,
+\[
+ \#\big(\mathcal M\cap(2Y,4Y]\big)\le\big(\beta+\theta^2/2+C(1/z+\log\Lambda/\Lambda)+o(1)\big)\,Y,
+\]
+and $(2Y,4Y]$ contains $Y+O(1)$ even numbers. Summing over the dyadic blocks $(x2^{-j-1},x2^{-j}]$, $j\ge0$ (blocks below a
+fixed height contribute $O(1)$), gives the claimed upper density.
+\end{proof}
+
+\begin{remark}
+This lemma is the conversion step of the positivity framework from which this part grew (an earlier stage of this project
+obtained the constant $7/15$ with it). The source notes contained the argument in
+condensed form (normalisation by $\mathfrak S_z$, exceptional set, the window $2X-N<\theta X/\Lambda$, and scale averaging with
+the edge window charged to $O(\log\Lambda/\Lambda)$); the proof above writes it out in full for this revision. It has not been
+formalised: in Lean, Lemmas~\ref{lem:C12}--\ref{lem:C4} together enter as the hypothesis \lean{hred} (Section~\ref{sec:lean}).
+\end{remark}
+
+\subsection{The spectral step}\label{sec:spectral}
+For an odd prime $\ell\mid m$, the CRT coordinates of a uniform pair $(x,y)$ with $x+y=c$ are independent across primes. For
+$\ell\ge5$ and $c_\ell\ne0$ define the contrast $\kappa_\ell(a)=[a\equiv c_\ell/2\ (\ell)]-1/(\ell-2)$ on the $\ell-2$ admissible
+residues $a=x_\ell$ (it marks the pairs with $p\equiv q\bmod\ell$); $\Var\kappa_\ell=(\ell-3)/(\ell-2)^2$. The $\kappa_\ell$ are
+centred and depend on independent coordinates, so by Bessel's inequality, for all $t_\ell\ge0$,
+\[
+ \Var_cZ\ge\sum_\ell\frac{\Cov(Z,\kappa_\ell)^2}{\Var\kappa_\ell}\ge\sum_\ell\big(2t_\ell\Cov(Z,\kappa_\ell)-t_\ell^2\Var\kappa_\ell\big).
+\]
+Averaging over $c\in E$ turns $\EE_c\mu_c$ and $\EE_c\Cov(Z,\kappa_\ell)$ into quadratic forms in $F$. On each factor
+$\mathbb F_\ell^\times$ every operator that occurs lies in the span of $I$, $J$ (all ones) and $P:a\mapsto-a$, and is diagonal in
+the common eigenbasis \{constants, odd functions, even mean-zero functions\}. Relative to the top eigenvalue:
+\begin{itemize}
+\item mean kernel at $\ell\ge5$: $\rho_\ell=\big(1,\ \tfrac1{\ell(\ell-2)},\ -\tfrac1{\ell(\ell-2)}\big)$;
+\item contrast kernel at $\ell\ge5$: $\gamma_\ell=\big(0,\ \tfrac{(\ell-1)(\ell-3)}{\ell(\ell-2)^2},\ \tfrac{(\ell-1)^2}{\ell(\ell-2)^2}\big)$;
+\item at $\ell=3$: $\rho_3=(1,1/3)$ (no even mean-zero space); at $2$: only constants survive (functions odd modulo $4$, such as
+$\chi_{-4}$, have eigenvalue $0$).
+\end{itemize}
+The mean kernel is the tensor product $\bigotimes_\ell A_{\mu,\ell}$ (it is the kernel $1/r(x+y)$ of the positivity framework,
+whose negative eigenvalues are at most $1/(\ell(\ell-2))$ times the top), and for vector-valued $F$ it acts as
+$(\bigotimes A_{\mu,\ell})\otimes I_{k-1}$. Writing $\tau_\ell=2\omega_kt_\ell$, the relevant operator has relative eigenvalue
+\[
+ \lambda(i)=\prod_\ell\rho_\ell(i_\ell)\cdot\Big(1+\sum_\ell\tau_\ell\frac{\gamma_\ell(i_\ell)}{\rho_\ell(i_\ell)}\Big)
+\]
+on the product eigenvector $i=(i_\ell)$ (with the factors at $2$ and $3$ included), and with $u=\EE|F|^2\le1$,
+\[
+ \EE_c[\mu_c+\omega_k\Var_cZ]\ge u\min\big(0,\min_i\lambda(i)\big)-\sum_\ell\frac{\tau_\ell^2}{4\omega_k}\cdot\frac{(\ell-1)(\ell-3)}{\ell(\ell-2)^2}.
+\]
+\emph{Tail.} Take $\tau_\ell=0$ for $\ell\ge29$ and call $5\le\ell\le31$ the head. Then $\lambda(i)=\lambda_{\rm head}(i)\prod_{\ell\ge37}\rho_\ell(i_\ell)$
+with the tail factor in $[-1/(37\cdot35),1]$, so
+$\min\lambda\ge\min\big(\min\lambda_{\rm head},\,-\max\lambda_{\rm head}/1295\big)$, uniformly in $z$.
+Define $e_k=\tfrac12\big(\max(0,-\min\lambda)+\text{cost}\big)$, where cost is the last sum above. Then
+$\EE_c[\mu_c+\omega_k\Var_cZ]\ge-2e_k$.
+
+\emph{Finite exact computation.} With the parameters of Table~\ref{tab:tau}, all $2\cdot3^9$ head eigenvalues were evaluated in
+exact rational arithmetic; in each case $\max\lambda_{\rm head}=1$, so the tail term $1/1295$ is smaller than
+$|\min\lambda_{\rm head}|$, and the values of $\min\lambda_{\rm head}$ and $e_k$ are as listed. For $k=2,3$ the computation was
+reproduced exactly by an independent implementation that builds the kernels from the counting definition rather than the closed
+forms, and it is certified in Lean (Section~\ref{sec:lean}). For $k=4,5$ the values were recomputed for this revision by two
+implementations in exact rational arithmetic (the original optimiser script, which also selects the parameters, and an
+independent evaluation of $\lambda(i)$ in expanded form, $\prod_\ell\rho_\ell+\sum_\ell\tau_\ell\gamma_\ell\prod_{\ell'\ne\ell}\rho_{\ell'}$,
+from the printed parameters); both give the rationals below. They are not certified in Lean. With the head $\{5\}$ alone and
+$\tau_5=3/28$ the same computation gives $e=29/1960$ (lower density $951/1960$ for $k=2$), which can be checked by hand.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & $k=2$ & $k=3$ & $k=4$ & $k=5$\\
+\midrule
+$\tau_5$    & $0.182095$ & $0.182216$ & $0.182159$ & $0.190675$\\
+$\tau_7$    & $0.129547$ & $0.129633$ & $0.129592$ & $0.135651$\\
+$\tau_{11}$ & $0.072878$ & $0.072927$ & $0.072904$ & $0.076312$\\
+$\tau_{13}$ & $0.055397$ & $0.055780$ & $0.055763$ & $0.058007$\\
+$\tau_{17}$ & $0.029881$ & $0.030090$ & $0.030085$ & $0.031289$\\
+$\tau_{19}$ & $0.019901$ & $0.020040$ & $0.020037$ & $0.020839$\\
+$\tau_{23}$ & $0.003116$ & $0.003240$ & $0.003381$ & $0.003304$\\
+\midrule
+$\min\lambda_{\rm head}$ & $-\tfrac{1081}{562500}$ & $-\tfrac{1897}{990000}$ & $-\tfrac{2137}{1113750}$ & $-\tfrac{12373}{6468750}$\\[2pt]
+$e_k$ & $0.0032061191$ & $0.0026449740$ & $0.0024579022$ & $0.0024949924$\\
+$\frac1k-\frac{2(k-1)}ke_k$ & $0.4967938809$ & $0.3298067014$ & $0.2463131466$ & $0.1960080122$\\
+Lean certificate & yes & yes & no & no\\
+\bottomrule
+\end{tabular}
+\caption{Contrast parameters ($\tau_{29}=\tau_{31}=0$; the decimals are exact) and the resulting constants. For $k=2$,
+$\tau_\ell=t_\ell$. Exact values: $e_2=e^*$; $e_3=11586119431057279287097/4380428502450000000000000$;
+$e_4=225698722883795514281/91825752768750000000000$; $e_5=224827936765589531251/90111672050400000000000$.}\label{tab:tau}
+\end{table}
+
+\begin{proof}[Proof of Theorems~\ref{thm:two-colours} and~\ref{thm:k-colours}]
+Fix $\delta>0$. By Lemma~\ref{lem:C3}, the spectral bound and the finite computation, uniformly in $z$,
+$|E|^{-1}\sum_c\delta_c(X)\le\omega_k\big(1-\EE_c[\mu_c+\omega_k\Var_cZ]\big)+C\sqrt\xi+o(1)\le\omega_k(1+2e_k)+C\sqrt\xi+o(1)$.
+Apply Lemma~\ref{lem:C4} with $\beta=\min(1,\omega_k(1+2e_k)+C\sqrt\xi)$, and choose $\xi,\theta$ small and $z,\Lambda$ large so that
+$C\sqrt\xi+\theta^2/2+C(1/z+\log\Lambda/\Lambda)<\delta$. With $c=c_0=\xi\theta/(4\Lambda)$, the even $N$ with
+$r_{\mathrm{mono}}(N)<cN/\log^2N$ have upper density at most $\omega_k(1+2e_k)+\delta$, so the complementary set has lower density
+at least $1-\omega_k(1+2e_k)-\delta=\frac1k-\frac{2(k-1)}ke_k-\delta$. For $k=2$ the bound of Lemma~\ref{lem:C3} is
+$(1-\mu_c)/2-\Var_c/4$ and the cost factor $1/(4\omega_k)$ equals $1/2$.
+\end{proof}
+
+\begin{remark}
+Without contrasts ($\tau=0$, $\min\lambda=-1/15$) one obtains $\theta_k\ge(1-(k-1)/15)/k$, e.g.\ $7/15$ for $k=2$.
+\end{remark}
+
+\subsection{Limits of the method}
+\begin{remark}[Ceiling]\label{rem:ceiling}
+Consider arguments whose only per-class input is the class mean $M_c$ together with an $L^1$ or $L^2$ deviation bound for $s$
+of the kind obtainable from \ref{I2p}. No such argument can give a lower bound larger than $1/k$ for $\theta_k$: the
+fractional class colouring $f_j\equiv1/k$ gives $\mathcal P\equiv1/k$, $M_c=1/k$ and $a_c=2\cdot\frac1k(1-\frac1k)$ on every
+class, and a $\{0,1\}$-valued $s$ with mean $1/k$ has exactly these moments and vanishes on a set of proportion $1-1/k$. This is
+a statement about a class of arguments, not a theorem about $\theta_k$.
+\end{remark}
+Higher moments, concentration of $s$, or arguments coupling different classes are not covered. For $k=2$ the cap $1/2$ is the
+truth for $\chi_{-4}$, and a numerical optimisation suggests that the per-class method with contrasts at all primes $\ell\ge5$
+and the exact $\min(A,B)$ in place of the linearised Lemma~\ref{lem:C3} would stop near $0.49923$ (numerical, not a theorem;
+maximiser near $0.214\,\chi_5$). For $k=3$ the method stops at $1/3$ while all known colourings give at least $1/2$.
+
+\subsection{Residue colourings}
+If the colour of $p$ depends only on $p\bmod m$ ($4\mid m$), then by \ref{I2p} almost every even $N\equiv c$ is missed iff no
+$x+y\equiv c$ has $\mathrm{col}(x)=\mathrm{col}(y)$. Thus the residue version of $\theta_k$ is
+$1-\max\{|D|/|E|:\chi(G_D)\le k\}$, where $G_D$ is the Cayley sum graph on $U$ with $x\sim y$ iff $x+y\in D$. Exhaustive search
+for $k=3$ and all $m\le108$ with $4\mid m$ gives the value $1/2$ in every case (extremal colouring $\chi_{-4}$), and simulated
+annealing up to $m=1260$ never went below $1/2$ (weak evidence); for $k=4$ the value $1/3$ is attained at $m=12$. These
+computations were reproduced independently for $m\le40$.
+
+\begin{conjecture}[$R_3$]\label{conj:R3}
+$\theta_3=1/2$. Residue form: if $4\mid m$ and $D$ is a set of even classes modulo $m$ such that the sum graph $G_D$ on
+$(\Z/m)^\times$ is $3$-colourable, then $|D|\le|E|/2$.
+\end{conjecture}
+
+\subsection{Prior work}
+Alsetri and Shao~\cite{AlsetriShao} is the density (single set) version with the sharp constant $1/2$; a colour class need not
+have positive density in every residue class, so it does not apply. Hegyv\'ari and Hennecart~\cite{HegyvariHennecart} and Ramana
+and Ramar\'e~\cite{RamanaRamare} show that every large integer is a sum of a bounded number of primes of the same colour;
+Mallesham, Prakash and Ramana~\cite{MPR} treat squares of primes; Li and Pan~\cite{LiPan} prove a Schur-type theorem
+$p_1+p_2=p_3+1$ for coloured primes; Chapman and Chow~\cite{ChapmanChow} study partition regularity of linear equations over the
+primes. We found no density statement for binary monochromatic sums $p+q=N$.
+
+%======================================================================
+\section{Open problems}\label{sec:open}
+%======================================================================
+
+\begin{enumerate}[label=(\arabic*)]
+\item Is Conjecture~\ref{conj:Rr} true, i.e.\ does the admissible weight region of the chain theorems not depend on $r$? Is
+there a clean criterion for $\mathrm{CL}_r(w)$ when $w_3>1/2$ (for $K=3$ it is $\mu_w(\mathrm{Maj}_3)\le w_1$)?
+\item Uniqueness of extremal tuples (Conjecture~\ref{conj:unique}); the shape of $\Psi_r$ near its boundary and as $r\to\infty$;
+the rate in the $o(1)$ of Theorems~\ref{thm:arith-two} and~\ref{thm:arith-frontier}.
+\item A source stating Input~\ref{inp:F} verbatim, or a written proof at the level of~\cite{Green2005}.
+\item The growth of the number of exceptions of $A_0=\{p:\{p\sqrt2\}<1/2\}$ in dyadic blocks.
+\item Conjecture~\ref{conj:R3}; and for $k=2$, the last $0.0032$ (this needs information beyond class means and class deviations,
+for example triangle or reflection constraints from the involution $p\mapsto N-p$, or a stability analysis near $\chi_{-4}$).
+\end{enumerate}
+
+%======================================================================
+\section{Formal verification}\label{sec:lean}
+%======================================================================
+
+A Lean~4 formalisation (with Mathlib) is part of the repository~\cite{DFrepo}, in the files
+\texttt{DensityFrontiers/TwoSet.lean}, \texttt{TripleChain.lean}, \texttt{Ramsey.lean} and \texttt{HalfDensity.lean}. All four files
+compile with no \texttt{sorry} and no added axioms; the \texttt{\#print axioms} checks at the end of each file (covering the
+main theorems, among them \lean{domination}, \lean{theoremT}, \lean{TP3\_general}, \lean{D3\_holds}, \lean{theoremCprime\_core}
+and \lean{almost\_all\_of\_local\_transference}) report only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The formalisation covers part of the finite combinatorial and algebraic content,
+not the paper as a whole. Precisely:
+\begin{itemize}
+\item \emph{Proved in Lean without extra hypotheses:} the domination and attainment halves of the two-family theorem
+(Theorem~\ref{thm:twoset}) for up-sets, with Lemmas~\ref{lem:D2}--\ref{lem:red2}; the triple-chain theorem, i.e.\
+Theorem~\ref{thm:rchain} for $r=3$ and every $K$, under exactly the hypotheses stated there (for up-sets), with
+Lemmas~\ref{lem:corners}--\ref{lem:Dr} for $r=3$; the corner count of Lemma~\ref{lem:corners} for general $r$; finite
+identities and inequalities behind Lemmas~\ref{lem:C12} and~\ref{lem:C3}; the eigenvalue formulas and the tail lemma of the
+spectral step; and the exact finite certificates of Table~\ref{tab:tau} for $k=2,3$.
+\item \emph{Proved in Lean from explicit hypotheses:} the assembly of Theorems~\ref{thm:two-colours} and~\ref{thm:k-colours}
+(\lean{theoremCprime\_core}, \lean{theoremK\_core}) and a pigeonhole reduction related to Theorem~\ref{thm:half}
+(\lean{almost\_all\_of\_local\_transference}). The hypotheses are not only analytic inputs: \lean{hred} is the whole of
+Lemmas~\ref{lem:C12}--\ref{lem:C4} together with \ref{I1}, \ref{I2}, \ref{I2p}; \lean{hspec} is the spectral diagonalisation on
+$(\Z/m)^\times$ (linear algebra, not analysis); \lean{hX} (for $k$ colours) is the entire spectral step; and \lean{htrans} is the
+per-class conclusion of the proof of Theorem~\ref{thm:half}, including Lemma~\ref{lem:D} and all of the transference.
+\item \emph{Not formalised:} the up-closure reduction; the general $r$-chain theorem for $r\ge4$ (drop lemma, case analysis, the
+antichain property; only the point count is formalised); Remark~\ref{rem:equalweights}(iv); Propositions~\ref{prop:maj3}
+and~\ref{prop:monotone}; the local reduction (Theorem~\ref{thm:local}); the transfer (Theorem~\ref{thm:transfer}) and everything
+in Section~\ref{sec:frontiers}; Lemma~\ref{lem:D}, Proposition~\ref{prop:81}, Theorem~\ref{thm:half} and Section~\ref{sec:norate};
+Lemma~\ref{lem:C4}; the certificates for $k=4,5$; Proposition~\ref{prop:upper} and Remark~\ref{rem:ceiling}.
+\end{itemize}
+Table~\ref{tab:lean} gives the correspondence statement by statement. Lean names are given with their file; the namespaces are
+\texttt{DensityFrontiers.TwoSet}, \texttt{DensityFrontiers.Ramsey}, \texttt{DensityFrontiers.HalfDensity} and
+\texttt{TripleChain}. In the Lean files, $\mathrm{Ch}$, $T$ and $\Th$ are lists, families are Boolean predicates or finsets,
+and several docstrings still use labels of the source notes (``Theorem A(i)'', ``Theorem T'', ``Theorem C$'$'', ``Lemma D''
+for drop-subadditivity); the paper's numbering is authoritative. Status: \emph{Full} means that the Lean statement implies the
+paper statement (possibly after the trivial step named); \emph{Weakened} means a special case or a part; \emph{Hyp} means proved
+from the explicit hypotheses named; \emph{None} means not formalised.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.45in}>{\raggedright\arraybackslash}p{1.95in}>{\raggedright\arraybackslash}p{2.45in}@{}}
+\caption{Correspondence between paper statements and the Lean development.}\label{tab:lean}\\
+\toprule
+Paper statement & Lean file: name(s) & Status / exact relation\\
+\midrule
+\endfirsthead
+\toprule
+Paper statement & Lean file: name(s) & Status / exact relation\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Lemma~\ref{lem:facts2} (F1) & TwoSet: \lean{Ch\_swap} & Full.\\
+Lemma~\ref{lem:facts2} (F2) & TwoSet: \lean{Ch\_bounds} & Full (weights in $[0,1/2]$; also gives $x,y\ge0$).\\
+Lemma~\ref{lem:facts2} (F3) & TwoSet: \lean{Ch\_235}, \lean{chain235\_antichain} & Weakened: only $w=(1/2,1/3,1/5)$ (by \texttt{decide}).\\
+Lemma~\ref{lem:X} & inline in TwoSet: \lean{twoPoint}; $r=3$: TripleChain: \lean{lemmaE} & Full inside the proof; no standalone statement for $r=2$.\\
+Lemma~\ref{lem:D2} & TwoSet: \lean{dropSub}, \lean{dropSub\_mirror} & Full (weights in $[0,1/2]$, any order).\\
+Lemma~\ref{lem:TP} & TwoSet: \lean{twoPoint} & Full ($p\in(0,1/2]$, weights of $w'$ in $(0,p]$).\\
+Lemma~\ref{lem:red2} & TwoSet: \lean{section\_reduction}, \lean{mu\_decomp}, step in \lean{domination} & Full (no separate statement of $\mathrm{CL}$).\\
+Theorem~\ref{thm:twoset} & TwoSet: \lean{domination}, \lean{attainment}, \lean{frontier\_235}, \lean{attained\_235} & Weakened: \lean{domination} assumes $\F,\cG$ up-sets and $w$ antitone in $(0,1/2]$; \lean{attainment} has no hypothesis on $w$; ``exactly $2^K+1$ points'' only for $K=3$, $w=(1/2,1/3,1/5)$.\\
+Remark~\ref{rem:equalweights}(iv) & --- & None.\\
+\midrule
+Lemma~\ref{lem:corners} & TripleChain: \lean{T\_length}, \lean{T\_card}, \lean{T\_nodup}, \lean{T\_antichain}, \lean{T\_interior}, \lean{tau\_coord}; \lean{TR\_length} & Full for $r=3$ (weights in $(0,1)$). General $r$: only \lean{TR\_length}, $(r-1)\cdot\mathrm{length}+1=r^K$ for the list (no distinctness, antichain or coordinate statement).\\
+Lemma~\ref{lem:lex} & TripleChain: \lean{T\_attained} & Full for $r=3$, no hypothesis on $w$. General $r$: None.\\
+Lemma~\ref{lem:section} & TripleChain: \lean{section\_reduction}, \lean{CL3\_of\_TP3} & Full for $r=3$ (weights in $[0,1]$; $\mathrm{CL}_3$ for up-sets). General $r$: None.\\
+Lemma~\ref{lem:tools}(a) & TripleChain: \lean{lemmaC} & Full for $r=3$ ($0\le v\le1$); the remark on minima is not stated.\\
+Lemma~\ref{lem:tools}(b) & TripleChain: \lean{lemmaE} & Full for $r=3$ (points of $[0,1]^3$; the $j=k$ equality is not stated separately).\\
+Lemma~\ref{lem:tools}(c) & TripleChain: \lean{dom\_lift} & Full for $r=3$ ($0\le v\le u\le1$, weights of $w''$ in $(0,1)$).\\
+Lemma~\ref{lem:tools}(d) & TripleChain: \lean{T\_pairs}, \lean{That\_bc} & Full for $r=3$ (weights in $(0,1/2]$). ($r=2$ analogue: \lean{Ch\_bounds}.)\\
+Lemma~\ref{lem:Dr} & TripleChain: \lean{D3\_holds}, \lean{D3\_mirror} & Full for $r=3$ (weights in $(0,1/2]$, any order), for $(b,c)=(2,3)$; other role assignments by the symmetries \lean{rot\_T}, \lean{swp\_T}. General $r$: None.\\
+$\mathrm{TP}_r$ under (H) & TripleChain: \lean{TP3\_general}; case (c): \lean{R2\_ineq} & Full for $r=3$ ($0<u<1$; weights of $w'$ in $(0,1)$, at most $u$, and at most $1/2$ after the first). General $r$: None.\\
+Theorem~\ref{thm:rchain} & TripleChain: \lean{theoremT} (with \lean{T\_attained}, \lean{T\_antichain}); \lean{TR\_length} & Full for $r=3$ and every $K$: $\mathrm{CL}_3(w)$ for triples of up-sets under the hypotheses weights in $(0,1)$, decreasing, weights from $w_3$ on at most $1/2$. The step from $\mathrm{CL}_3$ to ``the frontier is exactly $T_3(w)$'' is not a Lean statement. For $r\ge4$ only the point count; the domination for $r\ge4$ is not formalised.\\
+Propositions~\ref{prop:maj3}, \ref{prop:monotone} & --- & None.\\
+\midrule
+Theorem~\ref{thm:local} & --- & None.\\
+Theorem~\ref{thm:transfer}, Theorems~\ref{thm:Phi}, \ref{thm:arith-two}, \ref{thm:arith-frontier}, Proposition~\ref{prop:1over30} & TwoSet: \lean{Ch\_235} (finite input only) & None. The finite input of Theorem~\ref{thm:Phi}(e), that the four corners lie in $\mathrm{Ch}(1/2,1/3,1/5)$, is \lean{Ch\_235}.\\
+\midrule
+Lemma~\ref{lem:D}, Lemmas~\ref{lem:71}, \ref{lem:72}, Proposition~\ref{prop:81} & HalfDensity: \lean{boundary\_complement}, \lean{boundary\_invariant}, \lean{boundary\_subgroup\_invariant}, \lean{boundary\_few\_missed}, \lean{boundary\_counterexample}, \lean{sumset\_cover}, \lean{coset\_sumset\_cover} & None. The listed statements are a finite-group analogue of the mechanism, explicitly not Lemma~\ref{lem:D}; \lean{boundary\_counterexample} is the parity example; \lean{sumset\_cover}, \lean{coset\_sumset\_cover} give the residue pigeonhole for densities summing to more than $1$.\\
+Theorem~\ref{thm:half}, Lemma~\ref{lem:bohr} & HalfDensity: \lean{almost\_all\_of\_local\_transference} & Hyp, and weak: only the pigeonhole over classes modulo $W$. The per-class conclusion (Lemma~\ref{lem:D}, transference, Green's and Alsetri--Shao's lemmas) is the hypothesis \lean{htrans}; the local condition is \lean{hlocal}.\\
+Theorems~\ref{thm:norate}, \ref{thm:pell} & --- & None.\\
+\midrule
+Lemma~\ref{lem:C12}(i) & Ramsey: \lean{same\_colour\_indicator}, \lean{mono\_count\_identity} ($k=2$); \lean{simplex\_indicator}, \lean{simplex\_gram} ($k$) & Weakened: pointwise and finite-sum identities; the step using \ref{I1} is not formalised.\\
+Lemma~\ref{lem:C12}(ii) & Ramsey: \lean{abs\_sign\_sub}, \lean{weighted\_abs\_dev\_sign}, \lean{class\_pair\_abs\_dev} ($k=2$); \lean{bernoulli\_abs\_dev} ($k$) & Weakened: exact finite identity for one class pair; the step using \ref{I2p} is not formalised.\\
+Lemma~\ref{lem:C3} & Ramsey: \lean{c3\_markov}, \lean{c3\_deviation}, \lean{c3\_algebra}, \lean{c3\_combined} ($k=2$, explicit threshold); \lean{c3k\_algebra}, \lean{c3k\_ineq} ($k$) & Weakened: finite probability-space algebra; for $k\ge3$ the case split near $M_c=0$ is not formalised.\\
+Lemma~\ref{lem:C4} & --- (part of hypothesis \lean{hred}) & None.\\
+Spectral step: Bessel & Ramsey: \lean{bessel\_contrast}, \lean{bessel\_variance} & Full (finite weighted space, centred orthogonal contrasts).\\
+Spectral step: kernels & Ramsey: \lean{Amu\_eigenvalues}, \lean{Acov\_eigenvalues}, \lean{contrast\_variance}, \lean{span\_IJP\_eigen} & Weakened: scalar identities for the eigenvalues of $\alpha I+\beta J+\gamma P$ at $\ell\ge5$; the operators on $\mathbb F_\ell^\times$, the factors at $2$ and $3$ and the tensor-product diagonalisation are not formalised (hypothesis \lean{hspec}).\\
+Spectral step: tail; class average & Ramsey: \lean{tail\_product}, \lean{tail\_bound}, \lean{class\_average\_bound} & Full (abstract form).\\
+Table~\ref{tab:tau}, $k=2$ & Ramsey: \lean{chk\_k2}, \lean{lamHead\_bounds\_k2}, \lean{lamHead\_attained\_k2}, \lean{eigenvalue\_lower\_k2}, \lean{eStar\_value}, \lean{eStar\_numeric} & Full: all $3^9$ head vectors (kernel \texttt{decide}), the factor $s\in\{1,1/3\}$ at $3$, the tail factor in $[-1/1295,1]$; exact $e^*$.\\
+Table~\ref{tab:tau}, $k=3$; $\theta_3$ & Ramsey: \lean{chk\_k3}, \lean{lamHead\_bounds\_k3}, \lean{thetaThree\_value} & Full (exact $e_3$ and the rational bound for $\theta_3$, $>0.3298$).\\
+Table~\ref{tab:tau}, $k=4,5$ & --- & None (exact rational computation in Python only).\\
+Head $\{5\}$: $29/1960$, $951/1960$; $7/15$ & Ramsey: \lean{theoremC\_head5}, \lean{theoremC\_constants}, \lean{prime5\_eigen} & Full (the constants).\\
+Theorem~\ref{thm:two-colours} & Ramsey: \lean{theoremCprime\_core} & Hyp: from \lean{hred} (Lemmas~\ref{lem:C12}--\ref{lem:C4} with \ref{I1}, \ref{I2}, \ref{I2p}) and \lean{hspec} ($X\ge u\min(\lambda_{\rm head}(v)\tau s,0)-\mathrm{cost}$ for some head eigenvector $v$, tail factor $\tau$ and factor $s$ at $3$).\\
+Theorem~\ref{thm:k-colours} & Ramsey: \lean{theoremK\_core}, \lean{thetaThree\_value} & Hyp: from \lean{hred} and \lean{hX} ($X\ge-2e_k$, i.e.\ the whole spectral step); the numerical $e_k$ is certified for $k=2,3$ only.\\
+Proposition~\ref{prop:upper}, Remark~\ref{rem:ceiling} & --- & None.\\
+\end{longtable}
+}
+
+%======================================================================
+\section{AI assistance and verification}\label{sec:ai}
+%======================================================================
+
+The results in this paper were found, and their proofs drafted, by AI agents (Claude models developed by Anthropic) working
+under the author's direction in structured research runs. Each main statement was then checked by at least one independent AI
+``second prover'' pass with no stake in the result, which re-derived the proofs, recomputed the constants and, where possible,
+reran or independently reimplemented the computations; the fixes these passes required are incorporated in the text (for
+example the Freiman iteration in Proposition~\ref{prop:81}, the truncation and order of constants in Theorem~\ref{thm:half}, the
+neighbourhood argument in Proposition~\ref{prop:1over30}, the precise form of Input~\ref{inp:F} and of \ref{I2p}, and the wording of
+Remark~\ref{rem:ceiling}). A final AI referee pass audited the claims, the prior-art searches and the computations, and
+spot-checked several results by its own code. Statements that were only observed numerically or proved in a single unchecked
+pass are labelled as conjectures or remarks; in particular the asymptotic in Remark~\ref{rem:boundary}, Conjectures~\ref{conj:Rr},
+\ref{conj:unique} and~\ref{conj:R3}, and the numerical ceiling $0.49923$ are not claimed as theorems. In response to that referee
+pass, this revision writes out the proof of Lemma~\ref{lem:C4} in full (previously a sketch), prints the parameters for $k=4,5$
+(recomputed in exact arithmetic), corrects \ref{I2p}, and states the Lean coverage precisely; the new proof of
+Lemma~\ref{lem:C4} was then checked line by line by an independent AI referee pass, with numerical checks of its constants,
+which found no gap. Part of the combinatorial and algebraic content is verified in
+Lean, as listed in Section~\ref{sec:lean}; nothing analytic is formalised. \emph{No human referee has checked these results yet.} The author
+takes responsibility for the content, and corrections are welcome.
+
+\section*{Data and code}
+Research notes, the computations quoted in the text (exhaustive frontier checks, exact rational eigenvalue certificates for
+Table~\ref{tab:tau}, residue-colouring searches) and the Lean formalisation are available at
+\url{https://github.com/jkfarland-bot/DensityFrontiers}~\cite{DFrepo}.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

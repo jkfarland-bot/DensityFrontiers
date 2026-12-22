@@ -1,0 +1,12 @@
+{
+  "title": "Density frontiers for prime sums",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [{"name": "Farland, Joseph S.", "orcid": "0009-0007-6809-804X"}],
+  "license": "Apache-2.0",
+  "keywords": ["sums of primes", "prime-free sumsets", "cross-intersecting families", "product measures", "dense subsets of primes", "Goldbach-type problems", "Ramsey theory", "Lean 4", "Mathlib", "formal verification"],
+  "description": "Preprint with Lean 4 formalization. (1) Exact asymptotic region of density vectors for sets A_1,...,A_r in [1,N] whose sumset contains no prime, for every r >= 2; the combinatorial core is a Pareto-frontier theorem for r-wise cross-intersecting families under product measures (two-set and triple-chain theorems fully formalized in Lean). (2) Primes of relative lower density at least 1/2 in every reduced residue class give almost all even N (boundary case of Alsetri-Shao). (3) For every 2-colouring of the primes, the even N with many monochromatic representations have lower density at least 1/2 - 0.0032061; bounds for k colours. Lean: sorry-free, axioms propext, Classical.choice, Quot.sound only; analytic inputs stated as explicit hypotheses.",
+  "version": "v1.0.0",
+  "related_identifiers": [{"identifier": "https://github.com/jkfarland-bot/DensityFrontiers", "relation": "isSupplementTo", "scheme": "url", "resource_type": "software"}],
+  "notes": "Joseph S. Farland directed and takes responsibility for this work. Claude (Anthropic) agents found the results, drafted the proofs and wrote the Lean formalization; proofs were checked by independent AI referee passes and in part by Lean. No human referee has reviewed the work yet."
+}

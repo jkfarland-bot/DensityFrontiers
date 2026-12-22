@@ -8,8 +8,9 @@ Points are `Pt = ℝ³`; families of subsets of `[K]` are Boolean predicates on 
 Main results: Lemma 0 (`T_length`, `T_card`, `T_nodup`, `T_antichain`, `T_interior`, `tau_coord`),
 attainment (`T_attained`), Lemma C (`lemmaC`), Lemma E (`lemmaE`), section reduction
 (`section_reduction`, `CL3_of_TP3`), Theorem T for `K ≤ 2` (`CL3_nil`, `theoremT_one`, `theoremT_two`),
-and the `r`-chain count (`TR_length`). The general three-point inequality TP3 (NOTE 3.2) is NOT
-formalised; `CL3_of_TP3` reduces Theorem T to it.
+the `r`-chain count (`TR_length`), and the general case: Lemma D3 (`D3_holds`), Lemma R2 (`R2_ineq`),
+Lemma R1 (`c1_AB`, `c1_CA`, `c1_CB`), TP3 (`TP3_general`, by induction on `|w'|`) and Theorem T for all `K`
+(`theoremT`: weights in `(0,1)`, decreasing, `w_3 ≤ 1/2`).
 -/
 
 namespace TripleChain
@@ -613,6 +614,856 @@ theorem TR_length {r : ℕ} (hr : 1 ≤ r) (w : List ℝ) : (r - 1) * (TR r w).l
     obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
     simp only [Nat.add_sub_cancel]; ring
 
+
+/-! ## The general three-point inequality TP3 (NOTE 3.2; STEP6, STEP9, STEP10, STEP11)
+
+Proof by induction on `|w'|` with the leading weight `u` fixed: Lemma D3 (drop-subadditivity, STEP9),
+Lemma R2 (observer, STEP10 (a)), Lemma R1 (STEP9) and the cases Z, D2, S, D1-same, L, L1 of STEP6.
+The `S_3` symmetry is realised by the cyclic rotation `rot` and the transposition `swp` of coordinates. -/
+
+/-- `p` is dominated by a point of `T^(w)`. -/
+def Dom (w : List ℝ) (p : Pt) : Prop := ∃ s ∈ That w, p.le s
+
+theorem Dom.mono {w : List ℝ} {p q : Pt} (h : p.le q) (hq : Dom w q) : Dom w p := by
+  obtain ⟨s, hs, h'⟩ := hq; exact ⟨s, hs, Pt.le_trans h h'⟩
+
+/-- The degenerate point matching a role: `e_A, e_B, e_C`. -/
+def eR : Role → Pt
+  | .A => eA
+  | .B => eB
+  | .C => eC
+
+theorem eR_mem (w : List ℝ) (Y : Role) : eR Y ∈ That w := by cases Y <;> simp [That, eR]
+
+theorem mem_That {w : List ℝ} {p : Pt} : p ∈ That w ↔ p ∈ T w ∨ ∃ Y, p = eR Y := by
+  simp only [That, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
+  constructor
+  · rintro (h | h | h | h)
+    · exact Or.inl h
+    · exact Or.inr ⟨.A, h⟩
+    · exact Or.inr ⟨.B, h⟩
+    · exact Or.inr ⟨.C, h⟩
+  · rintro (h | ⟨Y, rfl⟩)
+    · exact Or.inl h
+    · cases Y <;> simp [eR]
+
+theorem That_of_T {w : List ℝ} {p : Pt} (h : p ∈ T w) : p ∈ That w := List.mem_append_left _ h
+theorem dom_of_mem {w : List ℝ} {p : Pt} (h : p ∈ That w) : Dom w p := ⟨p, h, Pt.le_refl p⟩
+theorem dom_of_T {w : List ℝ} {p : Pt} (h : p ∈ T w) : Dom w p := dom_of_mem (That_of_T h)
+theorem sig_T (u : ℝ) (w : List ℝ) : sig u ∈ T (u :: w) := by simp [T]
+theorem tau_T {X : Role} {u : ℝ} {w : List ℝ} {q : Pt} (h : q ∈ T w) : tau X u q ∈ T (u :: w) :=
+  mem_T_cons.2 (Or.inr ⟨X, q, h, rfl⟩)
+theorem dom_sig {u : ℝ} {w : List ℝ} {p : Pt} (h : p.le (sig u)) : Dom (u :: w) p :=
+  ⟨sig u, That_of_T (sig_T u w), h⟩
+theorem domA {w : List ℝ} {p : Pt} (ha : p.a ≤ 0) (hb : p.b ≤ 1) (hc : p.c ≤ 1) : Dom w p :=
+  ⟨eA, eR_mem w .A, ha, hb, hc⟩
+
+theorem tau_eR (X : Role) (u : ℝ) : tau X u (eR X) = sig u := by
+  cases X <;> simp [tau, eR, eA, eB, eC, sig, AND, OR]
+
+theorem T_cons_tau {v : ℝ} {w : List ℝ} {p : Pt} (h : p ∈ T (v :: w)) :
+    ∃ X, ∃ s ∈ That w, p = tau X v s := by
+  rcases mem_T_cons.1 h with rfl | ⟨X, q, hq, rfl⟩
+  · exact ⟨.A, eA, eR_mem w .A, (tau_eR .A v).symm⟩
+  · exact ⟨X, q, That_of_T hq, rfl⟩
+
+theorem tau_eR_le {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) {X Y : Role} (h : X ≠ Y) :
+    (tau X v (eR Y)).le (eR Y) := by
+  cases X <;> cases Y <;> simp only [ne_eq, not_true_eq_false, reduceCtorEq, not_false_eq_true] at h <;>
+    simp only [Pt.le, tau, eR, eA, eB, eC, AND, OR] <;> refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+
+theorem eR_unit (Y : Role) : Unit (eR Y) := by
+  cases Y <;> simp only [Unit, eR, eA, eB, eC] <;> norm_num
+
+theorem That_unit {w : List ℝ} (hw : OpenW w) {p : Pt} (h : p ∈ That w) : Unit p := by
+  rcases mem_That.1 h with h | ⟨Y, rfl⟩
+  · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := T_interior hw p h
+    exact ⟨h1.le, h2.le, h3.le, h4.le, h5.le, h6.le⟩
+  · exact eR_unit Y
+
+theorem tau_mono {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (X : Role) {p q : Pt} (h : p.le q) :
+    (tau X v p).le (tau X v q) := by
+  obtain ⟨ha, hb, hc⟩ := h
+  have h1 : 0 ≤ 1 - v := by linarith
+  have := mul_le_mul_of_nonneg_left ha hv0; have := mul_le_mul_of_nonneg_left hb hv0
+  have := mul_le_mul_of_nonneg_left hc hv0; have := mul_le_mul_of_nonneg_left ha h1
+  have := mul_le_mul_of_nonneg_left hb h1; have := mul_le_mul_of_nonneg_left hc h1
+  cases X <;> simp only [Pt.le, tau, AND, OR] <;> refine ⟨?_, ?_, ?_⟩ <;> linarith
+
+theorem tau_unit {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (X : Role) {p : Pt} (hp : Unit p) :
+    Unit (tau X v p) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hp
+  cases X <;> simp only [Unit, tau, AND, OR] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> nlinarith
+
+/-- `τ_X^v` maps `down T^(w)` into `down T^(v, w)`. -/
+theorem dom_tau {v : ℝ} {w : List ℝ} {p : Pt} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (X : Role)
+    (h : Dom w p) : Dom (v :: w) (tau X v p) := by
+  obtain ⟨s, hs, hle⟩ := h
+  refine Dom.mono (tau_mono hv0 hv1 X hle) ?_
+  rcases mem_That.1 hs with hT | ⟨Y, rfl⟩
+  · exact dom_of_T (tau_T hT)
+  · by_cases hXY : X = Y
+    · subst hXY; rw [tau_eR]; exact dom_sig (Pt.le_refl _)
+    · exact Dom.mono (tau_eR_le hv0 hv1 hXY) (dom_of_mem (eR_mem _ Y))
+
+/-- The lift of STEP6 Case S (uses Lemma E): for `0 ≤ v ≤ u ≤ 1`, `τ_X^v` maps `down T^(u, w'')`
+into `down T^(u, v, w'')`. -/
+theorem dom_lift {u v : ℝ} {w : List ℝ} {p : Pt} (hv0 : 0 ≤ v) (hvu : v ≤ u) (hu1 : u ≤ 1)
+    (hw : OpenW w) (X : Role) (h : Dom (u :: w) p) : Dom (u :: v :: w) (tau X v p) := by
+  obtain ⟨s, hs, hle⟩ := h
+  refine Dom.mono (tau_mono hv0 (hvu.trans hu1) X hle) ?_
+  rcases mem_That.1 hs with hT | ⟨Y, rfl⟩
+  · rcases mem_T_cons.1 hT with rfl | ⟨Y, r, hr, rfl⟩
+    · rw [← tau_eR X u]
+      refine Dom.mono (lemmaE hvu X X (eR_unit X)) ?_
+      rw [tau_eR]; exact dom_of_T (tau_T (sig_T v w))
+    · refine Dom.mono (lemmaE hvu X Y (That_unit hw (That_of_T hr))) ?_
+      exact dom_of_T (tau_T (tau_T hr))
+  · by_cases hXY : X = Y
+    · subst hXY; rw [tau_eR]; exact dom_sig ⟨hvu, hvu, hvu⟩
+    · exact Dom.mono (tau_eR_le hv0 (hvu.trans hu1) hXY) (dom_of_mem (eR_mem _ Y))
+
+/-! ### Symmetries: rotation and transposition of the coordinates -/
+
+/-- Cyclic rotation `(a,b,c) ↦ (b,c,a)`. -/
+def rot (p : Pt) : Pt := ⟨p.b, p.c, p.a⟩
+def rotR : Role → Role
+  | .A => .C
+  | .B => .A
+  | .C => .B
+
+theorem rot_tau (X : Role) (u : ℝ) (p : Pt) : rot (tau X u p) = tau (rotR X) u (rot p) := by
+  cases X <;> rfl
+
+theorem rot_T {w : List ℝ} : ∀ p ∈ T w, rot p ∈ T w := by
+  induction w with
+  | nil => simp [T]
+  | cons u w ih =>
+    intro p hp
+    rcases mem_T_cons.1 hp with rfl | ⟨X, q, hq, rfl⟩
+    · exact sig_T u w
+    · rw [rot_tau]; exact tau_T (ih q hq)
+
+theorem rot_That {w : List ℝ} {p : Pt} (h : p ∈ That w) : rot p ∈ That w := by
+  rcases mem_That.1 h with h | ⟨Y, rfl⟩
+  · exact That_of_T (rot_T p h)
+  · cases Y
+    · exact eR_mem w .C
+    · exact eR_mem w .A
+    · exact eR_mem w .B
+
+theorem dom_rot {w : List ℝ} {p : Pt} (h : Dom w p) : Dom w (rot p) := by
+  obtain ⟨s, hs, h1, h2, h3⟩ := h
+  exact ⟨rot s, rot_That hs, h2, h3, h1⟩
+
+theorem g_rot (u : ℝ) (t1 t2 t3 : Pt) : g u (rot t2) (rot t3) (rot t1) = rot (g u t1 t2 t3) := by
+  simp only [g, rot, Pt.mk.injEq]
+  refine ⟨?_, ?_, ?_⟩ <;> ac_rfl
+
+/-- Reading a configuration through the rotation. -/
+theorem rot_cfg {W : List ℝ} {u : ℝ} {t1 t2 t3 : Pt} (h : Dom W (g u (rot t2) (rot t3) (rot t1))) :
+    Dom W (g u t1 t2 t3) := by
+  rw [g_rot] at h
+  exact dom_rot (dom_rot h)
+
+/-- Transposition `(a,b,c) ↦ (a,c,b)`. -/
+def swp (p : Pt) : Pt := ⟨p.a, p.c, p.b⟩
+def swpR : Role → Role
+  | .A => .A
+  | .B => .C
+  | .C => .B
+
+theorem swp_tau (X : Role) (u : ℝ) (p : Pt) : swp (tau X u p) = tau (swpR X) u (swp p) := by
+  cases X <;> rfl
+
+theorem swp_T {w : List ℝ} : ∀ p ∈ T w, swp p ∈ T w := by
+  induction w with
+  | nil => simp [T]
+  | cons u w ih =>
+    intro p hp
+    rcases mem_T_cons.1 hp with rfl | ⟨X, q, hq, rfl⟩
+    · exact sig_T u w
+    · rw [swp_tau]; exact tau_T (ih q hq)
+
+theorem swp_That {w : List ℝ} {p : Pt} (h : p ∈ That w) : swp p ∈ That w := by
+  rcases mem_That.1 h with h | ⟨Y, rfl⟩
+  · exact That_of_T (swp_T p h)
+  · cases Y
+    · exact eR_mem w .A
+    · exact eR_mem w .C
+    · exact eR_mem w .B
+
+theorem dom_swp {w : List ℝ} {p : Pt} (h : Dom w p) : Dom w (swp p) := by
+  obtain ⟨s, hs, h1, h2, h3⟩ := h
+  exact ⟨swp s, swp_That hs, h1, h3, h2⟩
+
+theorem g_swp (u : ℝ) (t1 t2 t3 : Pt) : g u (swp t1) (swp t3) (swp t2) = swp (g u t1 t2 t3) := by
+  simp only [g, swp, Pt.mk.injEq]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [min_comm t3.a t2.a]
+  · rw [min_comm t3.c t2.c]
+  · rw [min_comm t3.b t2.b]
+
+/-! ### Fact P1 and Lemma D3 -/
+
+/-- **Fact P1 (STEP9).** For weights in `(0, 1/2]`, every point of `T(w)` has all pairwise
+coordinate sums `≤ 1`. -/
+theorem T_pairs {w : List ℝ} (hw : ∀ x ∈ w, 0 < x ∧ x ≤ 1 / 2) :
+    ∀ p ∈ T w, p.a + p.b ≤ 1 ∧ p.b + p.c ≤ 1 ∧ p.a + p.c ≤ 1 := by
+  induction w with
+  | nil => simp [T]
+  | cons u w ih =>
+    have hu := hw u (by simp)
+    have hw' : ∀ x ∈ w, 0 < x ∧ x ≤ 1 / 2 := fun x hx => hw x (by simp [hx])
+    have hwo : OpenW w := fun x hx => ⟨(hw' x hx).1, by linarith [(hw' x hx).2]⟩
+    intro p hp
+    rcases mem_T_cons.1 hp with rfl | ⟨X, q, hq, rfl⟩
+    · simp only [sig]; refine ⟨by linarith, by linarith, by linarith⟩
+    · obtain ⟨h1, h2, h3⟩ := ih hw' q hq
+      obtain ⟨i1, i2, i3, i4, i5, i6⟩ := T_interior hwo q hq
+      have e : 0 ≤ 1 - 2 * u := by linarith
+      have u0 := hu.1.le
+      cases X <;> simp only [tau, AND, OR] <;> refine ⟨?_, ?_, ?_⟩ <;>
+        nlinarith [mul_nonneg u0 (by linarith : (0:ℝ) ≤ 1 - q.a - q.b),
+          mul_nonneg u0 (by linarith : (0:ℝ) ≤ 1 - q.b - q.c),
+          mul_nonneg u0 (by linarith : (0:ℝ) ≤ 1 - q.a - q.c),
+          mul_nonneg e (by linarith : (0:ℝ) ≤ 1 - q.a), mul_nonneg e (by linarith : (0:ℝ) ≤ 1 - q.b),
+          mul_nonneg e (by linarith : (0:ℝ) ≤ 1 - q.c)]
+
+theorem That_bc {w : List ℝ} (hw : ∀ x ∈ w, 0 < x ∧ x ≤ 1 / 2) {p : Pt} (h : p ∈ That w) :
+    p.b + p.c ≤ 1 ∨ p.a = 0 := by
+  rcases mem_That.1 h with h | ⟨Y, rfl⟩
+  · exact Or.inl (T_pairs hw p h).2.1
+  · cases Y <;> simp [eR, eA, eB, eC]
+
+/-- Statement of Lemma D3 for a weight list. -/
+def D3 (w : List ℝ) : Prop :=
+  ∀ s ∈ That w, ∀ t ∈ That w, 1 < s.b + t.b → s.c + t.c ≤ 1 →
+    Dom w ⟨min s.a t.a, s.b + t.b - 1, s.c + t.c⟩
+
+/-- Mirror form D3* (by the transposition `b ↔ c`). -/
+theorem D3_mirror {w : List ℝ} (hD : D3 w) :
+    ∀ s ∈ That w, ∀ t ∈ That w, 1 < s.c + t.c → s.b + t.b ≤ 1 →
+      Dom w ⟨min s.a t.a, s.b + t.b, s.c + t.c - 1⟩ := by
+  intro s hs t ht h1 h2
+  exact dom_swp (hD (swp s) (swp_That hs) (swp t) (swp_That ht) h1 h2)
+
+theorem M_comm (s t : Pt) :
+    (Pt.mk (min s.a t.a) (s.b + t.b - 1) (s.c + t.c)).le ⟨min t.a s.a, t.b + s.b - 1, t.c + s.c⟩ := by
+  simp only [Pt.le]; refine ⟨(min_comm _ _).le, by linarith, by linarith⟩
+
+theorem D3_deg {w : List ℝ} {t : Pt} (Y : Role) (ht : t ∈ That w) (htu : Unit t)
+    (h1 : 1 < (eR Y).b + t.b) (h2 : (eR Y).c + t.c ≤ 1) :
+    Dom w ⟨min (eR Y).a t.a, (eR Y).b + t.b - 1, (eR Y).c + t.c⟩ := by
+  obtain ⟨t1, t2, t3, t4, t5, t6⟩ := htu
+  cases Y <;> simp only [eR, eA, eB, eC] at h1 h2 ⊢
+  · exact domA (min_le_left _ _) (by simp; linarith) (by simp; linarith)
+  · exfalso; linarith
+  · exact ⟨t, ht, min_le_right _ _, by simp, by simp⟩
+
+theorem D3_BB {v : ℝ} {w : List ℝ} {s t : Pt} (hv0 : 0 < v) (hv : v ≤ 1 / 2) (ih : D3 w)
+    (hs : s ∈ That w) (ht : t ∈ That w) (hsu : Unit s) (htu : Unit t)
+    (hsbc : s.b + s.c ≤ 1 ∨ s.a = 0) (htbc : t.b + t.c ≤ 1 ∨ t.a = 0)
+    (h1 : 1 < (tau .B v s).b + (tau .B v t).b) (h2 : (tau .B v s).c + (tau .B v t).c ≤ 1) :
+    Dom (v :: w) ⟨min (tau .B v s).a (tau .B v t).a, (tau .B v s).b + (tau .B v t).b - 1,
+      (tau .B v s).c + (tau .B v t).c⟩ := by
+  obtain ⟨s1, s2, s3, s4, s5, s6⟩ := hsu
+  obtain ⟨t1, t2, t3, t4, t5, t6⟩ := htu
+  have e : 0 ≤ 1 - 2 * v := by linarith
+  simp only [tau, AND, OR] at h1 h2 ⊢
+  rw [← mul_min_of_nonneg _ _ hv0.le]
+  by_cases hb : 1 < s.b + t.b
+  · by_cases hc : s.c + t.c ≤ 1
+    · refine Dom.mono ?_ (dom_tau hv0.le (by linarith) .B (ih s hs t ht hb hc))
+      simp only [Pt.le, tau, AND, OR]
+      refine ⟨le_rfl, by linarith, by linarith⟩
+    · push Not at hc
+      have hm1 := min_le_left s.a t.a; have hm2 := min_le_right s.a t.a
+      rcases hsbc with hsbc | hsa
+      · rcases htbc with htbc | hta
+        · exfalso; linarith
+        · have hm : min s.a t.a ≤ 0 := hm2.trans hta.le
+          exact domA (by simp only; nlinarith) (by simp only; nlinarith) (by simp only; linarith)
+      · have hm : min s.a t.a ≤ 0 := hm1.trans hsa.le
+        exact domA (by simp only; nlinarith) (by simp only; nlinarith) (by simp only; linarith)
+  · push Not at hb
+    by_cases hc : s.c + t.c ≤ 1
+    · have hm1 := min_le_left s.a t.a
+      exact dom_sig ⟨by simp only [sig]; nlinarith, by simp only [sig]; nlinarith,
+        by simp only [sig]; nlinarith⟩
+    · push Not at hc
+      refine Dom.mono ?_ (dom_tau hv0.le (by linarith) .C (D3_mirror ih s hs t ht hc hb))
+      simp only [Pt.le, tau, AND, OR]
+      refine ⟨le_rfl, by nlinarith, by nlinarith⟩
+
+theorem D3_BA {v : ℝ} {w : List ℝ} {s t : Pt} (hv0 : 0 < v) (hv : v ≤ 1 / 2)
+    (hs : s ∈ That w) (hsu : Unit s) (htu : Unit t) :
+    Dom (v :: w) ⟨min (tau .B v s).a (tau .A v t).a, (tau .B v s).b + (tau .A v t).b - 1,
+      (tau .B v s).c + (tau .A v t).c⟩ := by
+  obtain ⟨s1, s2, s3, s4, s5, s6⟩ := hsu
+  obtain ⟨t1, t2, t3, t4, t5, t6⟩ := htu
+  have e : 0 ≤ 1 - 2 * v := by linarith
+  refine Dom.mono ?_ (dom_tau hv0.le (by linarith) .C (dom_of_mem hs))
+  simp only [Pt.le, tau, AND, OR]
+  refine ⟨min_le_left _ _, ?_, ?_⟩
+  · nlinarith [mul_nonneg e (by linarith : (0:ℝ) ≤ 1 - s.b), mul_nonneg hv0.le (by linarith : (0:ℝ) ≤ 1 - t.b)]
+  · nlinarith [mul_nonneg e s5, mul_nonneg hv0.le (by linarith : (0:ℝ) ≤ 1 - t.c)]
+
+theorem D3_BC {v : ℝ} {w : List ℝ} {s t : Pt} (hv0 : 0 < v) (hv : v ≤ 1 / 2) (ih : D3 w)
+    (hs : s ∈ That w) (ht : t ∈ That w) (hsu : Unit s) (htu : Unit t)
+    (hsbc : s.b + s.c ≤ 1 ∨ s.a = 0) (htbc : t.b + t.c ≤ 1 ∨ t.a = 0)
+    (h1 : 1 < (tau .B v s).b + (tau .C v t).b) (h2 : (tau .B v s).c + (tau .C v t).c ≤ 1) :
+    Dom (v :: w) ⟨min (tau .B v s).a (tau .C v t).a, (tau .B v s).b + (tau .C v t).b - 1,
+      (tau .B v s).c + (tau .C v t).c⟩ := by
+  obtain ⟨s1, s2, s3, s4, s5, s6⟩ := hsu
+  obtain ⟨t1, t2, t3, t4, t5, t6⟩ := htu
+  have e : 0 ≤ 1 - 2 * v := by linarith
+  simp only [tau, AND, OR] at h1 h2 ⊢
+  rw [← mul_min_of_nonneg _ _ hv0.le]
+  by_cases hb : 1 < s.b + t.b
+  · by_cases hc : s.c + t.c ≤ 1
+    · refine Dom.mono ?_ (dom_tau hv0.le (by linarith) .C (ih s hs t ht hb hc))
+      simp only [Pt.le, tau, AND, OR]
+      refine ⟨le_rfl, by nlinarith [mul_nonneg e (by linarith : (0:ℝ) ≤ 1 - s.b)],
+        by nlinarith [mul_nonneg e s5]⟩
+    · push Not at hc
+      have hm1 := min_le_left s.a t.a; have hm2 := min_le_right s.a t.a
+      rcases hsbc with hsbc | hsa
+      · rcases htbc with htbc | hta
+        · exfalso; linarith
+        · have hm : min s.a t.a ≤ 0 := hm2.trans hta.le
+          exact domA (by simp only; nlinarith) (by simp only; nlinarith) (by simp only; linarith)
+      · have hm : min s.a t.a ≤ 0 := hm1.trans hsa.le
+        exact domA (by simp only; nlinarith) (by simp only; nlinarith) (by simp only; linarith)
+  · exfalso; push Not at hb
+    nlinarith [mul_nonneg e (by linarith : (0:ℝ) ≤ 1 - s.b),
+      mul_nonneg hv0.le (by linarith : (0:ℝ) ≤ 1 - s.b - t.b)]
+
+/-- **Paper Lemma D3 (three-set drop-subadditivity; STEP9).** For weights in `(0, 1/2]` (any order),
+if `s, t ∈ T^(w)` with `s_b + t_b > 1 ≥ s_c + t_c`, then some point of `T^(w)` dominates
+`(min(s_a, t_a), s_b + t_b - 1, s_c + t_c)`. -/
+theorem D3_holds : ∀ {w : List ℝ}, (∀ x ∈ w, 0 < x ∧ x ≤ 1 / 2) → D3 w
+  | [], _ => by
+    intro s hs t ht h1 h2
+    rcases mem_That.1 hs with hsT | ⟨Y, rfl⟩
+    · simp [T] at hsT
+    · exact D3_deg Y ht (That_unit (by simp [OpenW]) ht) h1 h2
+  | v :: w, hw => by
+    have hv := hw v (by simp)
+    have hw' : ∀ x ∈ w, 0 < x ∧ x ≤ 1 / 2 := fun x hx => hw x (by simp [hx])
+    have hwo : OpenW (v :: w) := fun x hx => ⟨(hw x hx).1, by linarith [(hw x hx).2]⟩
+    have hwo' : OpenW w := fun x hx => ⟨(hw' x hx).1, by linarith [(hw' x hx).2]⟩
+    have ih := D3_holds hw'
+    intro s hs t ht h1 h2
+    rcases mem_That.1 hs with hsT | ⟨Y, rfl⟩
+    swap
+    · exact D3_deg Y ht (That_unit hwo ht) h1 h2
+    rcases mem_That.1 ht with htT | ⟨Y, rfl⟩
+    swap
+    · exact Dom.mono (M_comm _ _) (D3_deg Y hs (That_unit hwo hs) (by linarith) (by linarith))
+    obtain ⟨X, s', hs', rfl⟩ := T_cons_tau hsT
+    obtain ⟨Z, t', ht', rfl⟩ := T_cons_tau htT
+    have hsu := That_unit hwo' hs'
+    have htu := That_unit hwo' ht'
+    have hsbc := That_bc hw' hs'
+    have htbc := That_bc hw' ht'
+    have e1 := hsu.2.2.2.1; have e2 := htu.2.2.2.1
+    have hv0 := hv.1
+    cases X <;> cases Z
+    · exfalso; simp only [tau, AND] at h1; nlinarith
+    · exact Dom.mono (M_comm _ _) (D3_BA hv.1 hv.2 ht' htu hsu)
+    · exfalso; simp only [tau, AND] at h1; nlinarith
+    · exact D3_BA hv.1 hv.2 hs' hsu htu
+    · exact D3_BB hv.1 hv.2 ih hs' ht' hsu htu hsbc htbc h1 h2
+    · exact D3_BC hv.1 hv.2 ih hs' ht' hsu htu hsbc htbc h1 h2
+    · exfalso; simp only [tau, AND] at h1; nlinarith
+    · exact Dom.mono (M_comm _ _) (D3_BC hv.1 hv.2 ih ht' hs' htu hsu htbc hsbc (by linarith) (by linarith))
+    · exfalso; simp only [tau, AND] at h1; nlinarith
+
+/-! ### Three-point configurations -/
+
+/-- Standing hypotheses of the TP3 induction step `TP3(u; v, w'')`: `0 < v < 1`, `v ≤ u ≤ 1`,
+weights of `w''` in `(0,1)`. -/
+structure Hyp (u v : ℝ) (w : List ℝ) : Prop where
+  hv0 : 0 < v
+  hv1 : v < 1
+  hvu : v ≤ u
+  hu1 : u ≤ 1
+  hw : OpenW w
+
+section Hyp
+variable {u v : ℝ} {w : List ℝ}
+
+theorem Hyp.u0 (H : Hyp u v w) : 0 ≤ u := H.hv0.le.trans H.hvu
+theorem Hyp.v0 (H : Hyp u v w) : 0 ≤ v := H.hv0.le
+theorem Hyp.v1 (H : Hyp u v w) : v ≤ 1 := H.hv1.le
+theorem Hyp.unit (H : Hyp u v w) {s : Pt} (h : s ∈ That w) : Unit s := That_unit H.hw h
+theorem Hyp.lift (H : Hyp u v w) {p : Pt} (X : Role) (h : Dom (u :: w) p) :
+    Dom (u :: v :: w) (tau X v p) := dom_lift H.v0 H.hvu H.hu1 H.hw X h
+theorem Hyp.tt (H : Hyp u v w) {s : Pt} (h : s ∈ That w) (X Y : Role) :
+    Dom (u :: v :: w) (tau X u (tau Y v s)) :=
+  dom_tau H.u0 H.hu1 X (dom_tau H.v0 H.v1 Y (dom_of_mem h))
+
+end Hyp
+
+theorem comb01 {u x y : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hx : 0 ≤ x ∧ x ≤ 1) (hy : 0 ≤ y ∧ y ≤ 1) :
+    0 ≤ u * x + (1 - u) * y ∧ u * x + (1 - u) * y ≤ 1 := by
+  obtain ⟨hx0, hx1⟩ := hx; obtain ⟨hy0, hy1⟩ := hy
+  constructor <;> nlinarith [mul_nonneg hu0 hx0, mul_nonneg (by linarith : (0:ℝ) ≤ 1 - u) hy0,
+    mul_nonneg hu0 (by linarith : (0:ℝ) ≤ 1 - x), mul_nonneg (by linarith : (0:ℝ) ≤ 1 - u) (by linarith : (0:ℝ) ≤ 1 - y)]
+
+theorem min_unit {x y : ℝ} (hx : 0 ≤ x ∧ x ≤ 1) (hy : 0 ≤ y ∧ y ≤ 1) : 0 ≤ min x y ∧ min x y ≤ 1 :=
+  ⟨le_min hx.1 hy.1, (min_le_left _ _).trans hx.2⟩
+
+theorem g_unit {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {t1 t2 t3 : Pt} (h1 : Unit t1) (h2 : Unit t2)
+    (h3 : Unit t3) : Unit (g u t1 t2 t3) := by
+  obtain ⟨a1, a1', b1, b1', c1, c1'⟩ := h1
+  obtain ⟨a2, a2', b2, b2', c2, c2'⟩ := h2
+  obtain ⟨a3, a3', b3, b3', c3, c3'⟩ := h3
+  have ma := comb01 hu0 hu1 (min_unit ⟨a2, a2'⟩ ⟨a3, a3'⟩)
+    (min_unit ⟨a1, a1'⟩ (min_unit ⟨a2, a2'⟩ ⟨a3, a3'⟩))
+  have mb := comb01 hu0 hu1 (min_unit ⟨b1, b1'⟩ ⟨b3, b3'⟩)
+    (min_unit ⟨b1, b1'⟩ (min_unit ⟨b2, b2'⟩ ⟨b3, b3'⟩))
+  have mc := comb01 hu0 hu1 (min_unit ⟨c1, c1'⟩ ⟨c2, c2'⟩)
+    (min_unit ⟨c1, c1'⟩ (min_unit ⟨c2, c2'⟩ ⟨c3, c3'⟩))
+  exact ⟨ma.1, ma.2, mb.1, mb.2, mc.1, mc.2⟩
+
+theorem g_eA {u : ℝ} {t2 t3 : Pt} (h2 : Unit t2) (h3 : Unit t3) :
+    g u eA t2 t3 = ⟨u * min t2.a t3.a, u * t3.b + (1 - u) * min t2.b t3.b,
+      u * t2.c + (1 - u) * min t2.c t3.c⟩ := by
+  obtain ⟨a2, a2', b2, b2', c2, c2'⟩ := h2
+  obtain ⟨a3, a3', b3, b3', c3, c3'⟩ := h3
+  simp only [g, eA, Pt.mk.injEq]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [min_eq_left (le_min a2 a3)]; ring
+  · rw [min_eq_right b3', min_eq_right ((min_le_left _ _).trans b2')]
+  · rw [min_eq_right c2', min_eq_right ((min_le_left _ _).trans c2')]
+
+theorem g_b_aux (t1 t2 t3 : Pt) : min t1.b (min t2.b t3.b) ≤ min t1.b t3.b :=
+  le_min (min_le_left _ _) ((min_le_right _ _).trans (min_le_right _ _))
+theorem g_c_aux (t1 t2 t3 : Pt) : min t1.c (min t2.c t3.c) ≤ min t1.c t2.c :=
+  le_min (min_le_left _ _) ((min_le_right _ _).trans (min_le_left _ _))
+
+/-- **Case Z (STEP6).** A zero coordinate of `g` (here: a nonpositive min) gives domination by a
+degenerate point. -/
+theorem dom_zero {W : List ℝ} {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {t1 t2 t3 : Pt} (h1 : Unit t1)
+    (h2 : Unit t2) (h3 : Unit t3)
+    (h : min t2.a t3.a ≤ 0 ∨ min t1.b t3.b ≤ 0 ∨ min t1.c t2.c ≤ 0) : Dom W (g u t1 t2 t3) := by
+  have U := g_unit hu0 hu1 h1 h2 h3
+  have hq : 0 ≤ 1 - u := by linarith
+  rcases h with h | h | h
+  · have h' : min t1.a (min t2.a t3.a) ≤ 0 := (min_le_right _ _).trans h
+    refine ⟨eA, eR_mem W .A, ?_, U.2.2.2.1, U.2.2.2.2.2⟩
+    simp only [g, eA]
+    nlinarith [mul_le_mul_of_nonneg_left h hu0, mul_le_mul_of_nonneg_left h' hq]
+  · have h' := (g_b_aux t1 t2 t3).trans h
+    refine ⟨eB, eR_mem W .B, U.2.1, ?_, U.2.2.2.2.2⟩
+    simp only [g, eB]
+    nlinarith [mul_le_mul_of_nonneg_left h hu0, mul_le_mul_of_nonneg_left h' hq]
+  · have h' := (g_c_aux t1 t2 t3).trans h
+    refine ⟨eC, eR_mem W .C, U.2.1, U.2.2.2.1, ?_⟩
+    simp only [g, eC]
+    nlinarith [mul_le_mul_of_nonneg_left h hu0, mul_le_mul_of_nonneg_left h' hq]
+
+/-- **Cases L, L1 (STEP6).** If the three relevant mins are `≤ v` then `g ≤ σ_v`. -/
+theorem g_le_sig {u v : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {t1 t2 t3 : Pt} (ha : min t2.a t3.a ≤ v)
+    (hb : min t1.b t3.b ≤ v) (hc : min t1.c t2.c ≤ v) : (g u t1 t2 t3).le (sig v) := by
+  have ha' : min t1.a (min t2.a t3.a) ≤ v := (min_le_right _ _).trans ha
+  have hb' := (g_b_aux t1 t2 t3).trans hb
+  have hc' := (g_c_aux t1 t2 t3).trans hc
+  have hq : 0 ≤ 1 - u := by linarith
+  simp only [Pt.le, g, sig]
+  refine ⟨?_, ?_, ?_⟩
+  · nlinarith [mul_le_mul_of_nonneg_left ha hu0, mul_le_mul_of_nonneg_left ha' hq]
+  · nlinarith [mul_le_mul_of_nonneg_left hb hu0, mul_le_mul_of_nonneg_left hb' hq]
+  · nlinarith [mul_le_mul_of_nonneg_left hc hu0, mul_le_mul_of_nonneg_left hc' hq]
+
+theorem tau_a_le {v : ℝ} (hv0 : 0 ≤ v) {X : Role} (hX : X ≠ .A) {s : Pt} (hs : s.a ≤ 1) :
+    (tau X v s).a ≤ v := by
+  cases X <;> first | exact absurd rfl hX | (simp only [tau, AND]; nlinarith)
+theorem tau_b_le {v : ℝ} (hv0 : 0 ≤ v) {X : Role} (hX : X ≠ .B) {s : Pt} (hs : s.b ≤ 1) :
+    (tau X v s).b ≤ v := by
+  cases X <;> first | exact absurd rfl hX | (simp only [tau, AND]; nlinarith)
+theorem tau_c_le {v : ℝ} (hv0 : 0 ≤ v) {X : Role} (hX : X ≠ .C) {s : Pt} (hs : s.c ≤ 1) :
+    (tau X v s).c ≤ v := by
+  cases X <;> first | exact absurd rfl hX | (simp only [tau, AND]; nlinarith)
+
+/-- **Case D2 (STEP6).** -/
+theorem d2_C {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {t : Pt} (ht : Unit t) :
+    (g u eA eB t).le (tau .C u t) := by
+  obtain ⟨a, a', b, b', c, c'⟩ := ht
+  simp (disch := first | assumption | norm_num) only [Pt.le, g, eA, eB, tau, AND, OR, min_eq_left,
+    min_eq_right, min_self]
+  refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+theorem d2_B {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {t : Pt} (ht : Unit t) :
+    (g u eA t eC).le (tau .B u t) := by
+  obtain ⟨a, a', b, b', c, c'⟩ := ht
+  simp (disch := first | assumption | norm_num) only [Pt.le, g, eA, eC, tau, AND, OR, min_eq_left,
+    min_eq_right, min_self]
+  refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+theorem d2_A {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {t : Pt} (ht : Unit t) :
+    (g u t eB eC).le (tau .A u t) := by
+  obtain ⟨a, a', b, b', c, c'⟩ := ht
+  simp (disch := first | assumption | norm_num) only [Pt.le, g, eB, eC, tau, AND, OR, min_eq_left,
+    min_eq_right, min_self]
+  refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+theorem d3_sig {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) : (g u eA eB eC).le (sig u) := by
+  simp only [Pt.le, g, eA, eB, eC, sig]; norm_num
+
+/-- **Case D1-same (STEP6).** -/
+theorem D1same_ineq {u v : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (X : Role)
+    {s2 s3 : Pt} (h2 : Unit s2) (h3 : Unit s3) :
+    (g u eA (tau X v s2) (tau X v s3)).le (tau X v (g u eA s2 s3)) := by
+  rw [g_eA (tau_unit hv0 hv1 X h2) (tau_unit hv0 hv1 X h3), g_eA h2 h3]
+  have := mul_le_mul_of_nonneg_right hu1 hv0
+  cases X <;> simp only [Pt.le, tau, ← AND_min hv0, ← OR_min hv1] <;> simp only [AND, OR] <;>
+    refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+
+/-- **Lemma R2 (observer, STEP10 (a)).** If `t1_a ≤ v` then
+`g_u(t1, τ_A^v s2, τ_A^v s3) ≤ τ_A^v(g_u(e_A, s2, s3))`. -/
+theorem R2_ineq {u v : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) {t1 s2 s3 : Pt}
+    (h1a : t1.a ≤ v) (h2 : Unit s2) (h3 : Unit s3) :
+    (g u t1 (tau .A v s2) (tau .A v s3)).le (tau .A v (g u eA s2 s3)) := by
+  rw [g_eA h2 h3]
+  have hq : 0 ≤ 1 - u := by linarith
+  simp only [Pt.le, g, tau, ← OR_min hv1, ← AND_min hv0]
+  have f1 := (min_le_left t1.a (OR v (min s2.a s3.a))).trans h1a
+  have f2 := min_le_right t1.b (AND v s3.b)
+  have f3 := min_le_right t1.b (AND v (min s2.b s3.b))
+  have f4 := min_le_right t1.c (AND v s2.c)
+  have f5 := min_le_right t1.c (AND v (min s2.c s3.c))
+  have k := mul_le_mul_of_nonneg_right hu1 hv0
+  simp only [AND, OR] at f1 f2 f3 f4 f5 ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · nlinarith [mul_le_mul_of_nonneg_left f1 hq]
+  · nlinarith [mul_le_mul_of_nonneg_left f2 hu0, mul_le_mul_of_nonneg_left f3 hq]
+  · nlinarith [mul_le_mul_of_nonneg_left f4 hu0, mul_le_mul_of_nonneg_left f5 hq]
+
+section Core
+variable {u v : ℝ} {w : List ℝ}
+
+theorem c1_same (H : Hyp u v w) (IH : TP3 u w) (X : Role) {s2 s3 : Pt} (hs2 : s2 ∈ That w)
+    (hs3 : s3 ∈ That w) : Dom (u :: v :: w) (g u eA (tau X v s2) (tau X v s3)) :=
+  Dom.mono (D1same_ineq H.u0 H.hu1 H.v0 H.v1 X (H.unit hs2) (H.unit hs3))
+    (H.lift X (IH eA (eR_mem w .A) s2 hs2 s3 hs3))
+
+theorem c1_low (H : Hyp u v w) (X2 X3 : Role) (ha : X2 ≠ .A ∨ X3 ≠ .A) (hb : X3 ≠ .B)
+    (hc : X2 ≠ .C) {s2 s3 : Pt} (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u eA (tau X2 v s2) (tau X3 v s3)) := by
+  have U2 := H.unit hs2; have U3 := H.unit hs3
+  refine dom_sig (Pt.le_trans (g_le_sig H.u0 H.hu1 ?_ ?_ ?_) ⟨H.hvu, H.hvu, H.hvu⟩)
+  · rcases ha with ha | ha
+    · exact (min_le_left _ _).trans (tau_a_le H.v0 ha U2.2.1)
+    · exact (min_le_right _ _).trans (tau_a_le H.v0 ha U3.2.1)
+  · exact (min_le_right _ _).trans (tau_b_le H.v0 hb U3.2.2.2.1)
+  · exact (min_le_right _ _).trans (tau_c_le H.v0 hc U2.2.2.2.2.2)
+
+/-- **Lemma R1, pattern (A,B) (STEP9).** -/
+theorem c1_AB (H : Hyp u v w) {s2 s3 : Pt} (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u eA (tau .A v s2) (tau .B v s3)) := by
+  obtain ⟨a2, a2', b2, b2', c2, c2'⟩ := H.unit hs2
+  obtain ⟨a3, a3', b3, b3', c3, c3'⟩ := H.unit hs3
+  have hu0 := H.u0; have hv0 := H.v0; have hvu := H.hvu
+  have hq : 0 ≤ 1 - u := by linarith [H.hu1]
+  refine Dom.mono ?_ (H.tt hs3 .B .C)
+  rw [g_eA (tau_unit H.v0 H.v1 _ (H.unit hs2)) (tau_unit H.v0 H.v1 _ (H.unit hs3))]
+  simp only [Pt.le, tau]
+  have f1 := min_le_right (OR v s2.a) (AND v s3.a)
+  have f2 := min_le_left (AND v s2.b) (OR v s3.b)
+  have f3 := min_le_right (AND v s2.c) (AND v s3.c)
+  simp only [AND, OR] at f1 f2 f3 ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · nlinarith [mul_le_mul_of_nonneg_left f1 hu0]
+  · nlinarith [mul_le_mul_of_nonneg_left f2 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v)
+      (by linarith : (0:ℝ) ≤ 1 - s3.b), mul_nonneg (mul_nonneg hq hv0) (by linarith : (0:ℝ) ≤ 1 - s2.b)]
+  · nlinarith [mul_le_mul_of_nonneg_left f3 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v) c3,
+      mul_nonneg (mul_nonneg hu0 hv0) (by linarith : (0:ℝ) ≤ 1 - s2.c)]
+
+/-- **Lemma R1, pattern (C,A) (STEP9).** -/
+theorem c1_CA (H : Hyp u v w) {s2 s3 : Pt} (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u eA (tau .C v s2) (tau .A v s3)) := by
+  obtain ⟨a2, a2', b2, b2', c2, c2'⟩ := H.unit hs2
+  obtain ⟨a3, a3', b3, b3', c3, c3'⟩ := H.unit hs3
+  have hu0 := H.u0; have hv0 := H.v0; have hvu := H.hvu
+  have hq : 0 ≤ 1 - u := by linarith [H.hu1]
+  refine Dom.mono ?_ (H.tt hs2 .C .B)
+  rw [g_eA (tau_unit H.v0 H.v1 _ (H.unit hs2)) (tau_unit H.v0 H.v1 _ (H.unit hs3))]
+  simp only [Pt.le, tau]
+  have f1 := min_le_left (AND v s2.a) (OR v s3.a)
+  have f2 := min_le_left (AND v s2.b) (AND v s3.b)
+  have f3 := min_le_right (OR v s2.c) (AND v s3.c)
+  simp only [AND, OR] at f1 f2 f3 ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · nlinarith [mul_le_mul_of_nonneg_left f1 hu0]
+  · nlinarith [mul_le_mul_of_nonneg_left f2 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v) b2,
+      mul_nonneg (mul_nonneg hu0 hv0) (by linarith : (0:ℝ) ≤ 1 - s3.b)]
+  · nlinarith [mul_le_mul_of_nonneg_left f3 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v)
+      (by linarith : (0:ℝ) ≤ 1 - s2.c), mul_nonneg (mul_nonneg hq hv0) (by linarith : (0:ℝ) ≤ 1 - s3.c)]
+
+/-- **Lemma R1, pattern (C,B), case (ii) (STEP9; uses Lemma D3 at level `w''`).** -/
+theorem c1_CB_ii (H : Hyp u v w) (hD : D3 w) {s2 s3 : Pt} (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w)
+    (hb : 1 < s2.b + s3.b) (hc : s2.c + s3.c ≤ 1) :
+    Dom (u :: v :: w) (g u eA (tau .C v s2) (tau .B v s3)) := by
+  obtain ⟨a2, a2', b2, b2', c2, c2'⟩ := H.unit hs2
+  obtain ⟨a3, a3', b3, b3', c3, c3'⟩ := H.unit hs3
+  have hu0 := H.u0; have hv0 := H.v0; have hvu := H.hvu
+  have hq : 0 ≤ 1 - u := by linarith [H.hu1]
+  refine Dom.mono ?_ (dom_tau H.u0 H.hu1 .B (dom_tau H.v0 H.v1 .C (hD s2 hs2 s3 hs3 hb hc)))
+  rw [g_eA (tau_unit H.v0 H.v1 _ (H.unit hs2)) (tau_unit H.v0 H.v1 _ (H.unit hs3))]
+  simp only [Pt.le, tau, ← AND_min hv0]
+  have f2 := min_le_left (AND v s2.b) (OR v s3.b)
+  have f3 := min_le_right (OR v s2.c) (AND v s3.c)
+  simp only [AND, OR] at f2 f3 ⊢
+  refine ⟨le_rfl, ?_, ?_⟩
+  · nlinarith [mul_le_mul_of_nonneg_left f2 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v)
+      (by linarith : (0:ℝ) ≤ 1 - s3.b)]
+  · nlinarith [mul_le_mul_of_nonneg_left f3 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v) c3]
+
+/-- **Lemma R1, pattern (C,B) (STEP9).** -/
+theorem c1_CB (H : Hyp u v w) (hD : D3 w) (hbc : ∀ p ∈ That w, p.b + p.c ≤ 1 ∨ p.a = 0)
+    {s2 s3 : Pt} (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u eA (tau .C v s2) (tau .B v s3)) := by
+  have U2 := H.unit hs2; have U3 := H.unit hs3
+  obtain ⟨a2, a2', b2, b2', c2, c2'⟩ := U2
+  obtain ⟨a3, a3', b3, b3', c3, c3'⟩ := U3
+  have hu0 := H.u0; have hv0 := H.v0; have hvu := H.hvu
+  have hq : 0 ≤ 1 - u := by linarith [H.hu1]
+  have hv1 : 0 ≤ 1 - v := by linarith [H.hv1]
+  by_cases hb : 1 < s2.b + s3.b
+  · by_cases hc : s2.c + s3.c ≤ 1
+    · exact c1_CB_ii H hD hs2 hs3 hb hc
+    · push Not at hc
+      have Z : min (tau .C v s2).a (tau .B v s3).a ≤ 0 → Dom (u :: v :: w) (g u eA (tau .C v s2) (tau .B v s3)) :=
+        fun h => dom_zero H.u0 H.hu1 (eR_unit .A) (tau_unit H.v0 H.v1 _ (H.unit hs2))
+          (tau_unit H.v0 H.v1 _ (H.unit hs3)) (Or.inl h)
+      rcases hbc s2 hs2 with h2 | h2
+      · rcases hbc s3 hs3 with h3 | h3
+        · exfalso; linarith
+        · exact Z ((min_le_right _ _).trans (by simp only [tau, AND]; rw [h3]; simp))
+      · exact Z ((min_le_left _ _).trans (by simp only [tau, AND]; rw [h2]; simp))
+  · push Not at hb
+    by_cases hc : 1 < s2.c + s3.c
+    · have := c1_CB_ii H hD (swp_That hs3) (swp_That hs2) (by simp only [swp]; linarith)
+        (by simp only [swp]; linarith)
+      have e : g u eA (tau .C v (swp s3)) (tau .B v (swp s2)) =
+          swp (g u eA (tau .C v s2) (tau .B v s3)) := g_swp u eA (tau .C v s2) (tau .B v s3)
+      rw [e] at this
+      exact dom_swp this
+    · push Not at hc
+      refine dom_sig ?_
+      rw [g_eA (tau_unit H.v0 H.v1 _ (H.unit hs2)) (tau_unit H.v0 H.v1 _ (H.unit hs3))]
+      simp only [Pt.le, tau, sig]
+      have f1 := min_le_left (AND v s2.a) (AND v s3.a)
+      have f2 := min_le_left (AND v s2.b) (OR v s3.b)
+      have f3 := min_le_right (OR v s2.c) (AND v s3.c)
+      simp only [AND, OR] at f1 f2 f3 ⊢
+      refine ⟨?_, ?_, ?_⟩
+      · nlinarith [mul_le_mul_of_nonneg_left f1 hu0, mul_le_mul_of_nonneg_right a2' hv0,
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right a2' hv0) hu0, H.hv1]
+      · nlinarith [mul_le_mul_of_nonneg_left f2 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v) b2,
+          mul_nonneg (mul_nonneg hu0 hv1) (by linarith : (0:ℝ) ≤ 1 - s2.b - s3.b)]
+      · nlinarith [mul_le_mul_of_nonneg_left f3 hq, mul_nonneg (by linarith : (0:ℝ) ≤ u - v) c3,
+          mul_nonneg (mul_nonneg hu0 hv1) (by linarith : (0:ℝ) ≤ 1 - s2.c - s3.c)]
+
+/-- TP3 configurations with exactly one degenerate argument, normalised to `t1 = e_A`. -/
+theorem core1 (H : Hyp u v w) (hD : D3 w) (hbc : ∀ p ∈ That w, p.b + p.c ≤ 1 ∨ p.a = 0)
+    (IH : TP3 u w) (X2 X3 : Role) {s2 s3 : Pt} (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u eA (tau X2 v s2) (tau X3 v s3)) := by
+  cases X2 <;> cases X3
+  · exact c1_same H IH .A hs2 hs3
+  · exact c1_AB H hs2 hs3
+  · exact c1_low H .A .C (Or.inr (by decide)) (by decide) (by decide) hs2 hs3
+  · exact c1_low H .B .A (Or.inl (by decide)) (by decide) (by decide) hs2 hs3
+  · exact c1_same H IH .B hs2 hs3
+  · exact c1_low H .B .C (Or.inl (by decide)) (by decide) (by decide) hs2 hs3
+  · exact c1_CA H hs2 hs3
+  · exact c1_CB H hD hbc hs2 hs3
+  · exact c1_same H IH .C hs2 hs3
+
+theorem c0_same (H : Hyp u v w) (IH : TP3 u w) (X : Role) {s1 s2 s3 : Pt} (hs1 : s1 ∈ That w)
+    (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u (tau X v s1) (tau X v s2) (tau X v s3)) := by
+  rw [lemmaC u H.v0 H.v1 X]
+  exact H.lift X (IH s1 hs1 s2 hs2 s3 hs3)
+
+theorem c0_PA (H : Hyp u v w) (IH : TP3 u w) (X1 : Role) (hX1 : X1 ≠ .A) {s1 s2 s3 : Pt}
+    (hs1 : s1 ∈ That w) (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u (tau X1 v s1) (tau .A v s2) (tau .A v s3)) :=
+  Dom.mono (R2_ineq H.u0 H.hu1 H.v0 H.v1 (tau_a_le H.v0 hX1 (H.unit hs1).2.1) (H.unit hs2)
+    (H.unit hs3)) (H.lift .A (IH eA (eR_mem w .A) s2 hs2 s3 hs3))
+
+theorem c0_PB (H : Hyp u v w) (IH : TP3 u w) (X2 : Role) (hX2 : X2 ≠ .B) {s1 s2 s3 : Pt}
+    (hs1 : s1 ∈ That w) (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u (tau .B v s1) (tau X2 v s2) (tau .B v s3)) := by
+  apply rot_cfg
+  simp only [rot_tau]
+  exact c0_PA H IH (rotR X2) (by cases X2 <;> first | exact absurd rfl hX2 | decide)
+    (rot_That hs2) (rot_That hs3) (rot_That hs1)
+
+theorem c0_PC (H : Hyp u v w) (IH : TP3 u w) (X3 : Role) (hX3 : X3 ≠ .C) {s1 s2 s3 : Pt}
+    (hs1 : s1 ∈ That w) (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u (tau .C v s1) (tau .C v s2) (tau X3 v s3)) := by
+  apply rot_cfg; apply rot_cfg
+  simp only [rot_tau]
+  exact c0_PA H IH (rotR (rotR X3)) (by cases X3 <;> first | exact absurd rfl hX3 | decide)
+    (rot_That (rot_That hs3)) (rot_That (rot_That hs1)) (rot_That (rot_That hs2))
+
+theorem c0_low (H : Hyp u v w) (X1 X2 X3 : Role) (ha : X2 ≠ .A ∨ X3 ≠ .A) (hb : X1 ≠ .B ∨ X3 ≠ .B)
+    (hc : X1 ≠ .C ∨ X2 ≠ .C) {s1 s2 s3 : Pt} (hs1 : s1 ∈ That w) (hs2 : s2 ∈ That w)
+    (hs3 : s3 ∈ That w) : Dom (u :: v :: w) (g u (tau X1 v s1) (tau X2 v s2) (tau X3 v s3)) := by
+  have U1 := H.unit hs1; have U2 := H.unit hs2; have U3 := H.unit hs3
+  refine dom_sig (Pt.le_trans (g_le_sig H.u0 H.hu1 ?_ ?_ ?_) ⟨H.hvu, H.hvu, H.hvu⟩)
+  · rcases ha with ha | ha
+    · exact (min_le_left _ _).trans (tau_a_le H.v0 ha U2.2.1)
+    · exact (min_le_right _ _).trans (tau_a_le H.v0 ha U3.2.1)
+  · rcases hb with hb | hb
+    · exact (min_le_left _ _).trans (tau_b_le H.v0 hb U1.2.2.2.1)
+    · exact (min_le_right _ _).trans (tau_b_le H.v0 hb U3.2.2.2.1)
+  · rcases hc with hc | hc
+    · exact (min_le_left _ _).trans (tau_c_le H.v0 hc U1.2.2.2.2.2)
+    · exact (min_le_right _ _).trans (tau_c_le H.v0 hc U2.2.2.2.2.2)
+
+/-- TP3 configurations with no degenerate argument (cases S, R2 and its rotations, L). -/
+theorem core0 (H : Hyp u v w) (IH : TP3 u w) (X1 X2 X3 : Role) {s1 s2 s3 : Pt} (hs1 : s1 ∈ That w)
+    (hs2 : s2 ∈ That w) (hs3 : s3 ∈ That w) :
+    Dom (u :: v :: w) (g u (tau X1 v s1) (tau X2 v s2) (tau X3 v s3)) := by
+  cases X1 <;> cases X2 <;> cases X3
+  · exact c0_same H IH .A hs1 hs2 hs3
+  · exact c0_low H .A .A .B (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .A .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .B .A (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .B .B (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .B .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .C .A (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .C .B (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .A .C .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_PA H IH .B (by decide) hs1 hs2 hs3
+  · exact c0_PB H IH .A (by decide) hs1 hs2 hs3
+  · exact c0_low H .B .A .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .B .B .A (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_same H IH .B hs1 hs2 hs3
+  · exact c0_low H .B .B .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .B .C .A (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_PB H IH .C (by decide) hs1 hs2 hs3
+  · exact c0_low H .B .C .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_PA H IH .C (by decide) hs1 hs2 hs3
+  · exact c0_low H .C .A .B (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .C .A .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .C .B .A (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .C .B .B (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_low H .C .B .C (by decide) (by decide) (by decide) hs1 hs2 hs3
+  · exact c0_PC H IH .A (by decide) hs1 hs2 hs3
+  · exact c0_PC H IH .B (by decide) hs1 hs2 hs3
+  · exact c0_same H IH .C hs1 hs2 hs3
+
+set_option linter.unusedTactic false in
+/-- The induction step of TP3 (STEP11 assembly): `TP3(u; w'')` implies `TP3(u; v, w'')`. -/
+theorem TP3_step (H : Hyp u v w) (hD : D3 w) (hbc : ∀ p ∈ That w, p.b + p.c ≤ 1 ∨ p.a = 0)
+    (IH : TP3 u w) : TP3 u (v :: w) := by
+  have hwo : OpenW (v :: w) := by
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact ⟨H.hv0, H.hv1⟩
+    · exact H.hw x hx
+  intro t1 ht1 t2 ht2 t3 ht3
+  have U1 := That_unit hwo ht1; have U2 := That_unit hwo ht2; have U3 := That_unit hwo ht3
+  have Z := fun h => dom_zero (W := u :: v :: w) H.u0 H.hu1 U1 U2 U3 h
+  show Dom (u :: v :: w) (g u t1 t2 t3)
+  rcases mem_That.1 ht1 with h1 | ⟨Y1, rfl⟩ <;> rcases mem_That.1 ht2 with h2 | ⟨Y2, rfl⟩ <;>
+    rcases mem_That.1 ht3 with h3 | ⟨Y3, rfl⟩
+  · obtain ⟨X1, s1, hs1, rfl⟩ := T_cons_tau h1
+    obtain ⟨X2, s2, hs2, rfl⟩ := T_cons_tau h2
+    obtain ⟨X3, s3, hs3, rfl⟩ := T_cons_tau h3
+    exact core0 H IH X1 X2 X3 hs1 hs2 hs3
+  · cases Y3
+    · exact Z (Or.inl (min_le_right _ _))
+    · exact Z (Or.inr (Or.inl (min_le_right _ _)))
+    · obtain ⟨X1, s1, hs1, rfl⟩ := T_cons_tau h1
+      obtain ⟨X2, s2, hs2, rfl⟩ := T_cons_tau h2
+      refine rot_cfg (rot_cfg ?_)
+      simp only [rot_tau]
+      exact core1 H hD hbc IH _ _ (rot_That (rot_That hs1)) (rot_That (rot_That hs2))
+  · cases Y2
+    · exact Z (Or.inl (min_le_left _ _))
+    · obtain ⟨X1, s1, hs1, rfl⟩ := T_cons_tau h1
+      obtain ⟨X3, s3, hs3, rfl⟩ := T_cons_tau h3
+      refine rot_cfg ?_
+      simp only [rot_tau]
+      exact core1 H hD hbc IH _ _ (rot_That hs3) (rot_That hs1)
+    · exact Z (Or.inr (Or.inr (min_le_right _ _)))
+  · cases Y2 <;> cases Y3 <;>
+    first
+      | exact Z (Or.inl (min_le_left _ _)) | exact Z (Or.inl (min_le_right _ _))
+      | exact Z (Or.inr (Or.inl (min_le_left _ _))) | exact Z (Or.inr (Or.inl (min_le_right _ _)))
+      | exact Z (Or.inr (Or.inr (min_le_left _ _))) | exact Z (Or.inr (Or.inr (min_le_right _ _)))
+      | exact Dom.mono (d2_A H.u0 H.hu1 U1) (dom_of_T (tau_T h1))
+  · cases Y1
+    · obtain ⟨X2, s2, hs2, rfl⟩ := T_cons_tau h2
+      obtain ⟨X3, s3, hs3, rfl⟩ := T_cons_tau h3
+      exact core1 H hD hbc IH X2 X3 hs2 hs3
+    · exact Z (Or.inr (Or.inl (min_le_left _ _)))
+    · exact Z (Or.inr (Or.inr (min_le_left _ _)))
+  · cases Y1 <;> cases Y3 <;>
+    first
+      | exact Z (Or.inl (min_le_left _ _)) | exact Z (Or.inl (min_le_right _ _))
+      | exact Z (Or.inr (Or.inl (min_le_left _ _))) | exact Z (Or.inr (Or.inl (min_le_right _ _)))
+      | exact Z (Or.inr (Or.inr (min_le_left _ _))) | exact Z (Or.inr (Or.inr (min_le_right _ _)))
+      | exact Dom.mono (d2_B H.u0 H.hu1 U2) (dom_of_T (tau_T h2))
+  · cases Y1 <;> cases Y2 <;>
+    first
+      | exact Z (Or.inl (min_le_left _ _)) | exact Z (Or.inl (min_le_right _ _))
+      | exact Z (Or.inr (Or.inl (min_le_left _ _))) | exact Z (Or.inr (Or.inl (min_le_right _ _)))
+      | exact Z (Or.inr (Or.inr (min_le_left _ _))) | exact Z (Or.inr (Or.inr (min_le_right _ _)))
+      | exact Dom.mono (d2_C H.u0 H.hu1 U3) (dom_of_T (tau_T h3))
+  · cases Y1 <;> cases Y2 <;> cases Y3 <;>
+    first
+      | exact Z (Or.inl (min_le_left _ _)) | exact Z (Or.inl (min_le_right _ _))
+      | exact Z (Or.inr (Or.inl (min_le_left _ _))) | exact Z (Or.inr (Or.inl (min_le_right _ _)))
+      | exact Z (Or.inr (Or.inr (min_le_left _ _))) | exact Z (Or.inr (Or.inr (min_le_right _ _)))
+      | exact dom_sig (d3_sig H.u0 H.hu1)
+
+end Core
+
+/-- **Paper TP3 (NOTE 3.2, STEP11).** For `0 < u < 1` and weights `w'` in `(0,1)` with every weight
+of `w'` at most `u` and every weight of `w'` after the first at most `1/2`: for all
+`t1, t2, t3 ∈ T^(w')`, `g_u(t1,t2,t3)` is dominated by a point of `T^(u, w')`. -/
+theorem TP3_general {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
+    ∀ w : List ℝ, OpenW w → (∀ x ∈ w, x ≤ u) → (∀ x ∈ w.tail, x ≤ 1 / 2) → TP3 u w
+  | [], _, _, _ => TP3_nil ⟨hu0.le, hu1.le⟩
+  | v :: w, hw, hle, hhalf => by
+    have hv := hw v (by simp)
+    have hw' : OpenW w := fun x hx => hw x (by simp [hx])
+    have hhalf' : ∀ x ∈ w, x ≤ 1 / 2 := by simpa using hhalf
+    have hw2 : ∀ x ∈ w, 0 < x ∧ x ≤ 1 / 2 := fun x hx => ⟨(hw' x hx).1, hhalf' x hx⟩
+    have IH := TP3_general hu0 hu1 w hw' (fun x hx => hle x (by simp [hx]))
+      (fun x hx => hhalf' x (List.mem_of_mem_tail hx))
+    exact TP3_step ⟨hv.1, hv.2, hle v (by simp), hu1.le, hw'⟩ (D3_holds hw2)
+      (fun p hp => That_bc hw2 hp) IH
+
+/-- **Paper Theorem T (triple-chain theorem, STEP11), domination half, for all `K`.** Let
+`w = (w_1 ≥ w_2 ≥ … ≥ w_K)` with all `w_i ∈ (0,1)` and `w_3, w_4, … ≤ 1/2` (i.e. `w_3 ≤ 1/2`;
+vacuous for `K ≤ 2`). Then every 3-wise cross-intersecting triple of up-sets on `[K]` has measure
+vector `(μ_w F_A, μ_w F_B, μ_w F_C)` dominated by a point of `T^(w) = T(w) ∪ {e_A, e_B, e_C}`.
+(Together with `T_attained` and `T_antichain`, the Pareto set of non-degenerate triples is `T(w)`.) -/
+theorem theoremT (w : List ℝ) (hw : OpenW w) (hdec : w.Pairwise (· ≥ ·))
+    (hhalf : ∀ x ∈ w.drop 2, x ≤ 1 / 2) : CL3 w := by
+  refine CL3_of_TP3 w (fun x hx => ⟨(hw x hx).1.le, (hw x hx).2.le⟩) ?_
+  intro l₁ l₂ u h
+  subst h
+  have hu : u ∈ l₁ ++ u :: l₂ := by simp
+  refine TP3_general (hw u hu).1 (hw u hu).2 l₂ (fun x hx => hw x (by simp [hx])) ?_ ?_
+  · intro x hx
+    exact (List.pairwise_cons.1 (List.pairwise_append.1 hdec).2.1).1 x hx
+  · intro x hx
+    apply hhalf
+    have hx' := List.mem_of_mem_tail hx
+    rcases l₁ with _ | ⟨a, _ | ⟨b, l⟩⟩
+    · rcases l₂ with _ | ⟨c, l₂⟩
+      · simp at hx
+      · simpa using hx
+    · simpa using hx'
+    · simp [hx']
+
 end TripleChain
 
 #print axioms TripleChain.T_length
@@ -629,3 +1480,7 @@ end TripleChain
 #print axioms TripleChain.theoremT_one
 #print axioms TripleChain.theoremT_two
 #print axioms TripleChain.TR_length
+#print axioms TripleChain.D3_holds
+#print axioms TripleChain.R2_ineq
+#print axioms TripleChain.TP3_general
+#print axioms TripleChain.theoremT

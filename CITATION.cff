@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Density frontiers for prime sums"
+authors:
+  - family-names: Farland
+    given-names: Joseph S.
+    orcid: "https://orcid.org/0009-0007-6809-804X"
+version: v1.0.0
+license: Apache-2.0
+repository-code: "https://github.com/jkfarland-bot/DensityFrontiers"
+keywords:
+  - sums of primes
+  - prime-free sumsets
+  - cross-intersecting families
+  - dense subsets of primes
+  - Ramsey theory
+  - Lean 4
+  - Mathlib
+abstract: >-
+  Preprint and Lean 4 formalization: exact density frontier for prime-free sumsets of r sets
+  (Pareto frontier for r-wise cross-intersecting families under product measures); primes of
+  relative density 1/2 in every reduced class give almost all even N (boundary of Alsetri-Shao);
+  Ramsey-Goldbach lower density 1/2 - 0.0032061 for 2-colourings of the primes.
